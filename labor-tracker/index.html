@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Churrascaria Labor Tracker, Productivity &amp; Order Guide (v8 PWA)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Labor Tracker" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #3b82f6;
+      --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1220px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 6px; font-size: 0.88rem;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; cursor: pointer; }
+    button.secondary { cursor: pointer; }
+    button.danger { background: transparent; border-color: #7f1d1d; color: #fca5a5; cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .kpi .label { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
+    .good { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--red); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .card h2 { margin: 0; font-size: 1.05rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    td input[type="number"], td input[type="text"], td select { width: 100%; max-width: 140px; padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .dept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .dept-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .dept-card .d-name { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+    .dept-card .d-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .small { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .ot-flag { display: inline-block; background: rgba(239,68,68,0.2); color: #fca5a5; padding: 2px 6px; border-radius: 4px; font-size: 0.72rem; margin-left: 4px; }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.2rem; }
+      .controls { width: 100%; }
+      .controls select, .controls input, .controls button { flex: 1 1 auto; min-height: 40px; }
+      td input[type="number"] { min-height: 38px; font-size: 0.95rem; }
+      .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi .val { font-size: 1.25rem; }
+    }
+    #demoKeyGate {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+    }
+    .gate-card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+      padding: 28px; max-width: 400px; width: 100%; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .gate-card h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .gate-card p { color: #94a3b8; font-size: 0.9rem; margin: 0 0 18px; line-height: 1.45; }
+    .gate-card input {
+      width: 100%; text-align: center; font-size: 1.05rem; letter-spacing: 0.08em;
+      padding: 11px; margin-bottom: 12px; background: #0f172a; color: #f1f5f9;
+      border: 1px solid #475569; border-radius: 8px; text-transform: uppercase;
+    }
+    .gate-card button { width: 100%; padding: 11px; font-size: 0.95rem; border-radius: 8px; cursor: pointer; }
+    .gate-error { color: #fca5a5; font-size: 0.84rem; margin-top: 10px; min-height: 18px; }
+    .gate-hint { color: #64748b; font-size: 0.78rem; margin-top: 14px; }
+    button.lock-btn { background: transparent; border-color: #475569; color: #cbd5e1; cursor: pointer; }
+    button.install-btn { background: #10b981; border-color: #10b981; color: #06281e; font-weight: 700; cursor: pointer; }
+    .prod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .prod-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .prod-card .p-name { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .prod-card .p-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .prod-card .p-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+    .prod-card.overall { border-color: var(--accent); background: rgba(59, 130, 246, 0.08); }
+  </style>
+</head>
+<body>
+  <div id="demoKeyGate">
+    <div class="gate-card">
+      <h2>🔐 Churrascaria Demo Access</h2>
+      <p>Enter your demo access key to unlock the <strong>Labor Tracker &amp; Order Guide</strong> (v8 PWA).</p>
+      <input type="text" id="demoKeyInput" placeholder="Enter key (e.g. PICANHA2026)" onkeydown="if(event.key==='Enter') unlockDemo()" />
+      <button class="primary" onclick="unlockDemo()">Unlock Demo</button>
+      <div id="demoKeyError" class="gate-error"></div>
+      <div class="gate-hint">Tip: You can also share a direct link with <code>?key=PICANHA2026</code></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>👥 Labor Tracker, OpenTable Forecast &amp; Order Guide</h1>
+        <div class="sub">Day-of-Week Seasonality • Lunch/Dinner Split • Dept Labor % • Payroll Burden &amp; OT Flags</div>
+      </div>
+      <div class="controls">
+        <select id="locationSelect" onchange="loadState()">
+          <option value="Downtown Flagship">Downtown Flagship</option>
+          <option value="Westside Mall">Westside Mall</option>
+          <option value="Northside Reserve">Northside Reserve</option>
+        </select>
+        <input type="date" id="targetDate" onchange="loadState()" />
+        <button class="secondary" onclick="exportScheduleCSV()">Export Schedule</button>
+        <button class="install-btn" id="installAppBtn" style="display:none;" onclick="installPwaApp()">Install App</button>
+        <button class="lock-btn" onclick="lockDemo()">Lock</button>
+        <button class="danger" onclick="resetDemoData()">Reset Demo</button>
+        <button class="primary" onclick="addShift()">+ Add Shift</button>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Lunch Covers</div>
+        <div class="val"><input type="number" id="lunchCovers" value="95" step="5" style="width:95px;font-size:1.15rem;font-weight:700;" oninput="saveAndRecalc()" /></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Dinner Covers</div>
+        <div class="val"><input type="number" id="dinnerCovers" value="225" step="5" style="width:95px;font-size:1.15rem;font-weight:700;" oninput="saveAndRecalc()" /></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Avg Check ($)</div>
+        <div class="val"><input type="number" id="avgCheck" value="78" step="1" style="width:95px;font-size:1.15rem;font-weight:700;" oninput="saveAndRecalc()" /></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Payroll Burden %</div>
+        <div class="val"><input type="number" id="burdenPct" value="12" step="1" style="width:85px;font-size:1.15rem;font-weight:700;" oninput="saveAndRecalc()" /></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Forecast Sales (<span id="totalCoversLbl">320</span> cov.)</div>
+        <div class="val" id="kpiSales">$24,960</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Burdened Labor % (Target 22%)</div>
+        <div class="val" id="kpiLaborPct">0.0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Department Labor % Breakdown</h2>
+        <span class="small" style="margin:0;">Includes payroll tax/benefits burden (<span id="burdenLbl">12%</span>)</span>
+      </div>
+      <div class="dept-grid" id="deptGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Productivity Tracker (Sales per Labor Hour by Work Group)</h2>
+        <span class="small" style="margin:0;">Formula: <code>Forecast Sales ÷ Group Scheduled Hours</code></span>
+      </div>
+      <div class="prod-grid" id="prodGrid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Import Historical OpenTable / Covers CSV</h2>
+        <p class="sub">Supports <code>date,lunch_covers,dinner_covers,sales</code> (or <code>date,covers,sales</code>) and groups automatically by Day of Week.</p>
+        <div class="file-row">
+          <input type="file" id="historyFile" accept=".csv" />
+          <button class="secondary" onclick="importHistoryCsv()">Import History</button>
+          <button class="secondary" onclick="downloadSampleHistory()">Sample CSV</button>
+        </div>
+        <div id="historyStatus" class="small">Using manual Lunch/Dinner covers. Edits auto-save per location &amp; date.</div>
+      </div>
+      <div class="card">
+        <h2>Import Existing Schedule CSV</h2>
+        <p class="sub">Upload <code>Employee,Department,Role,Rate,Hours</code>. Optional <code>WeeklyHrs</code> column flags employees over 40 hrs/week (OT).</p>
+        <div class="file-row">
+          <input type="file" id="scheduleFile" accept=".csv" />
+          <button class="secondary" onclick="importScheduleCsv()">Import Schedule</button>
+          <button class="secondary" onclick="downloadSampleScheduleCsv()">Sample CSV</button>
+        </div>
+        <div id="scheduleStatus" class="small">All schedule edits persist per location and date.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Shift Schedule Builder</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Department</th>
+              <th>Work Group</th>
+              <th>Role</th>
+              <th>Rate ($/hr)</th>
+              <th>Shift Hrs</th>
+              <th>Wk. Hrs</th>
+              <th>Base Cost</th>
+              <th>Burdened Cost</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="shiftTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Forecast-Driven Meat Order Guide</h2>
+      <p class="sub">Auto-calculated from total forecast covers (Lunch + Dinner) × historical lbs-per-guest mix.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protein</th>
+              <th>lbs / Guest</th>
+              <th>Forecast Needed (lb)</th>
+              <th>Current On Hand (lb)</th>
+              <th>Recommended Order (lb)</th>
+              <th>Est. Order Cost ($)</th>
+            </tr>
+          </thead>
+          <tbody id="orderGuideBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORK_GROUPS = ["Server", "Gaucho", "Cook", "Dishwasher", "Host/Busser"];
+
+    function inferWorkGroup(role = "", dept = "") {
+      const r = (role || "").toLowerCase();
+      const d = (dept || "").toLowerCase();
+      if (r.includes("gaucho") || r.includes("carver") || d.includes("gaucho")) return "Gaucho";
+      if (r.includes("server") || r.includes("wait")) return "Server";
+      if (r.includes("dish") || r.includes("steward") || r.includes("utility")) return "Dishwasher";
+      if (r.includes("host") || r.includes("bus") || r.includes("runner")) return "Host/Busser";
+      if (r.includes("cook") || r.includes("chef") || r.includes("prep") || r.includes("salad") || r.includes("grill") || d.includes("boh")) return "Cook";
+      return "Server";
+    }
+
+    const defaultShifts = [
+      { name: "Carlos Silva", dept: "Gauchos", workGroup: "Gaucho", role: "Head Meat Carver", rate: 24.00, hours: 8, weeklyHrs: 42 },
+      { name: "Rafael Mendes", dept: "Gauchos", workGroup: "Gaucho", role: "Gaucho", rate: 20.00, hours: 7, weeklyHrs: 35 },
+      { name: "Lucas Oliveira", dept: "Gauchos", workGroup: "Gaucho", role: "Gaucho", rate: 20.00, hours: 7, weeklyHrs: 34 },
+      { name: "Maria Santos", dept: "FOH", workGroup: "Server", role: "Lead Server", rate: 16.50, hours: 6.5, weeklyHrs: 30 },
+      { name: "Sophia Reyes", dept: "FOH", workGroup: "Server", role: "Server", rate: 16.50, hours: 6, weeklyHrs: 26 },
+      { name: "Emily Carter", dept: "FOH", workGroup: "Host/Busser", role: "Host (OpenTable)", rate: 18.00, hours: 6, weeklyHrs: 28 },
+      { name: "Mateo Cruz", dept: "FOH", workGroup: "Host/Busser", role: "Busser", rate: 16.00, hours: 6, weeklyHrs: 24 },
+      { name: "Diego Costa", dept: "BOH", workGroup: "Cook", role: "Grill Cook", rate: 23.00, hours: 8.5, weeklyHrs: 41 },
+      { name: "Jose Navarro", dept: "BOH", workGroup: "Dishwasher", role: "Dishwasher", rate: 17.50, hours: 7, weeklyHrs: 35 },
+      { name: "Andre Lima", dept: "Bar", workGroup: "Server", role: "Bartender", rate: 17.50, hours: 6.5, weeklyHrs: 32 }
+    ];
+    const defaultProteins = [
+      { name: "Picanha (Prime)", lbsPerGuest: 0.28, onHand: 42, unitCost: 9.85 },
+      { name: "Ribeye (Costela)", lbsPerGuest: 0.18, onHand: 28, unitCost: 12.40 },
+      { name: "Filet Mignon", lbsPerGuest: 0.14, onHand: 18, unitCost: 18.25 },
+      { name: "Lamb Chops", lbsPerGuest: 0.10, onHand: 12, unitCost: 14.90 }
+    ];
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    document.getElementById('targetDate').valueAsDate = new Date();
+    let shifts = [], proteins = [];
+
+    function storageKey() {
+      return `churrasco_labor_v7_${document.getElementById('locationSelect').value}_${document.getElementById('targetDate').value}`;
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(storageKey());
+      if (saved) {
+        const s = JSON.parse(saved);
+        shifts = s.shifts;
+        proteins = s.proteins;
+        document.getElementById('lunchCovers').value = s.lunchCovers ?? 95;
+        document.getElementById('dinnerCovers').value = s.dinnerCovers ?? 225;
+        document.getElementById('avgCheck').value = s.avgCheck ?? 78;
+        document.getElementById('burdenPct').value = s.burdenPct ?? 12;
+      } else {
+        shifts = JSON.parse(JSON.stringify(defaultShifts));
+        proteins = JSON.parse(JSON.stringify(defaultProteins));
+      }
+      render();
+    }
+
+    function saveState() {
+      localStorage.setItem(storageKey(), JSON.stringify({
+        shifts, proteins,
+        lunchCovers: parseFloat(document.getElementById('lunchCovers').value) || 0,
+        dinnerCovers: parseFloat(document.getElementById('dinnerCovers').value) || 0,
+        avgCheck: parseFloat(document.getElementById('avgCheck').value) || 0,
+        burdenPct: parseFloat(document.getElementById('burdenPct').value) || 0
+      }));
+    }
+
+    function resetDemoData() {
+      if (!confirm('Reset the current location/date back to default demo numbers?')) return;
+      localStorage.removeItem(storageKey());
+      document.getElementById('lunchCovers').value = 95;
+      document.getElementById('dinnerCovers').value = 225;
+      document.getElementById('avgCheck').value = 78;
+      document.getElementById('burdenPct').value = 12;
+      shifts = JSON.parse(JSON.stringify(defaultShifts));
+      proteins = JSON.parse(JSON.stringify(defaultProteins));
+      render();
+    }
+
+    function render() {
+      const burdenMult = 1 + ((parseFloat(document.getElementById('burdenPct').value) || 0) / 100);
+      const tbody = document.getElementById('shiftTableBody');
+      tbody.innerHTML = '';
+      shifts.forEach((s, i) => {
+        const baseCost = s.rate * s.hours;
+        const burdened = baseCost * burdenMult;
+        const wk = s.weeklyHrs ?? s.hours;
+        const isOT = wk > 40;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" value="${s.name}" onchange="updateShift(${i}, 'name', this.value)" />${isOT ? '<span class="ot-flag">OT</span>' : ''}</td>
+          <td><select onchange="updateShift(${i}, 'dept', this.value)">
+            ${["Gauchos", "FOH", "BOH", "Bar", "Mgmt"].map(d => `<option ${s.dept === d ? 'selected' : ''}>${d}</option>`).join('')}
+          </select></td>
+          <td><select onchange="updateShift(${i}, 'workGroup', this.value)">
+            ${WORK_GROUPS.map(g => `<option ${(s.workGroup || inferWorkGroup(s.role, s.dept)) === g ? 'selected' : ''}>${g}</option>`).join('')}
+          </select></td>
+          <td><input type="text" value="${s.role}" onchange="updateShift(${i}, 'role', this.value)" /></td>
+          <td><input type="number" step="0.5" value="${s.rate}" onchange="updateShift(${i}, 'rate', this.value)" style="max-width:75px;" /></td>
+          <td><input type="number" step="0.5" value="${s.hours}" onchange="updateShift(${i}, 'hours', this.value)" style="max-width:70px;" /></td>
+          <td><input type="number" step="1" value="${wk}" onchange="updateShift(${i}, 'weeklyHrs', this.value)" style="max-width:65px;" /></td>
+          <td>$${baseCost.toFixed(2)}</td>
+          <td><strong>$${burdened.toFixed(2)}</strong></td>
+          <td><button class="danger" style="padding:4px 8px;" onclick="removeShift(${i})">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      recalc();
+    }
+
+    function updateShift(i, field, val) {
+      shifts[i][field] = (field === 'rate' || field === 'hours' || field === 'weeklyHrs') ? (parseFloat(val) || 0) : val;
+      saveState();
+      render();
+    }
+
+    function addShift() {
+      shifts.push({ name: "New Team Member", dept: "FOH", workGroup: "Server", role: "Server", rate: 16.50, hours: 6, weeklyHrs: 24 });
+      saveState();
+      render();
+    }
+
+    function removeShift(i) {
+      shifts.splice(i, 1);
+      saveState();
+      render();
+    }
+
+    function saveAndRecalc() {
+      saveState();
+      render();
+    }
+
+    function recalc() {
+      const lunch = parseFloat(document.getElementById('lunchCovers').value) || 0;
+      const dinner = parseFloat(document.getElementById('dinnerCovers').value) || 0;
+      const covers = lunch + dinner;
+      const avgCheck = parseFloat(document.getElementById('avgCheck').value) || 0;
+      const burdenPct = parseFloat(document.getElementById('burdenPct').value) || 0;
+      const burdenMult = 1 + (burdenPct / 100);
+      const sales = covers * avgCheck;
+
+      document.getElementById('totalCoversLbl').textContent = covers;
+      document.getElementById('burdenLbl').textContent = burdenPct + '%';
+
+      const deptTotals = {};
+      let totalBurdened = 0;
+      shifts.forEach(s => {
+        const b = s.rate * s.hours * burdenMult;
+        totalBurdened += b;
+        deptTotals[s.dept] = (deptTotals[s.dept] || 0) + b;
+      });
+      const laborPct = sales > 0 ? (totalBurdened / sales) * 100 : 0;
+
+      document.getElementById('kpiSales').textContent = '$' + sales.toLocaleString();
+      const pctEl = document.getElementById('kpiLaborPct');
+      pctEl.textContent = `${laborPct.toFixed(1)}% ($${totalBurdened.toFixed(0)})`;
+      pctEl.className = 'val ' + (laborPct <= 22 ? 'good' : laborPct <= 25 ? 'warn' : 'bad');
+
+      const deptGrid = document.getElementById('deptGrid');
+      deptGrid.innerHTML = '';
+      ["Gauchos", "FOH", "BOH", "Bar", "Mgmt"].forEach(d => {
+        const amt = deptTotals[d] || 0;
+        if (amt === 0 && d === "Mgmt") return;
+        const pct = sales > 0 ? (amt / sales) * 100 : 0;
+        const div = document.createElement('div');
+        div.className = 'dept-card';
+        div.innerHTML = `<div class="d-name">${d}</div><div class="d-val">${pct.toFixed(1)}% <span class="small">($${amt.toFixed(0)})</span></div>`;
+        deptGrid.appendChild(div);
+      });
+
+      const totalHours = shifts.reduce((acc, s) => acc + (s.hours || 0), 0);
+      const groupHours = {};
+      const groupStaff = {};
+      WORK_GROUPS.forEach(g => { groupHours[g] = 0; groupStaff[g] = 0; });
+      shifts.forEach(s => {
+        const g = s.workGroup || inferWorkGroup(s.role, s.dept);
+        groupHours[g] = (groupHours[g] || 0) + (s.hours || 0);
+        groupStaff[g] = (groupStaff[g] || 0) + 1;
+      });
+
+      const prodGrid = document.getElementById('prodGrid');
+      if (prodGrid) {
+        prodGrid.innerHTML = '';
+        const overallSplh = totalHours > 0 ? sales / totalHours : 0;
+        const overallCard = document.createElement('div');
+        overallCard.className = 'prod-card overall';
+        overallCard.innerHTML = `<div class="p-name">Overall SPLH</div><div class="p-val">$${overallSplh.toFixed(0)}/hr</div><div class="p-meta">${totalHours.toFixed(1)} total hrs • ${shifts.length} shifts</div>`;
+        prodGrid.appendChild(overallCard);
+
+        WORK_GROUPS.forEach(g => {
+          const hrs = groupHours[g] || 0;
+          const cnt = groupStaff[g] || 0;
+          const splh = hrs > 0 ? sales / hrs : 0;
+          const card = document.createElement('div');
+          card.className = 'prod-card';
+          card.innerHTML = `<div class="p-name">${g}</div><div class="p-val">${hrs > 0 ? '$' + splh.toFixed(0) + '/hr' : '—'}</div><div class="p-meta">${hrs.toFixed(1)} hrs • ${cnt} staff</div>`;
+          prodGrid.appendChild(card);
+        });
+      }
+
+      const ogBody = document.getElementById('orderGuideBody');
+      ogBody.innerHTML = '';
+      proteins.forEach((p, idx) => {
+        const needed = covers * p.lbsPerGuest;
+        const order = Math.max(0, needed - p.onHand);
+        const estCost = order * p.unitCost;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${p.name}</strong></td>
+          <td>${p.lbsPerGuest}</td>
+          <td>${needed.toFixed(1)} lb</td>
+          <td><input type="number" step="1" value="${p.onHand}" onchange="updateOnHand(${idx}, this.value)" style="max-width:72px;" /></td>
+          <td><strong>${order.toFixed(1)} lb</strong></td>
+          <td>$${estCost.toFixed(2)}</td>
+        `;
+        ogBody.appendChild(tr);
+      });
+    }
+
+    function updateOnHand(idx, val) {
+      proteins[idx].onHand = parseFloat(val) || 0;
+      saveState();
+      recalc();
+    }
+
+    function importHistoryCsv() {
+      const file = document.getElementById('historyFile').files[0];
+      if (!file) return alert('Select a historical CSV file first.');
+      const reader = new FileReader();
+      reader.onload = e => {
+        const lines = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return alert('CSV appears empty.');
+        const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+        const dIdx = headers.findIndex(h => h.includes('date'));
+        const lIdx = headers.findIndex(h => h.includes('lunch'));
+        const dnIdx = headers.findIndex(h => h.includes('dinner'));
+        const cIdx = headers.findIndex(h => h === 'covers' || h.includes('total_cover') || h.includes('guest'));
+        const sIdx = headers.findIndex(h => h.includes('sales'));
+
+        if (lIdx < 0 && dnIdx < 0 && cIdx < 0) {
+          document.getElementById('historyStatus').innerHTML = `⚠️ Could not detect covers columns. Found headers: <code>${headers.join(', ')}</code>.`;
+          return;
+        }
+
+        const targetDow = new Date(document.getElementById('targetDate').value + 'T12:00:00').getDay();
+        const buckets = {};
+        let totalSales = 0, totalCovers = 0, rowsRead = 0;
+
+        lines.slice(1).forEach(line => {
+          const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          const lunch = lIdx >= 0 ? (parseFloat(cols[lIdx]) || 0) : 0;
+          const dinner = dnIdx >= 0 ? (parseFloat(cols[dnIdx]) || 0) : 0;
+          const combined = (lIdx >= 0 || dnIdx >= 0) ? (lunch + dinner) : (parseFloat(cols[cIdx]) || 0);
+          if (combined <= 0) return;
+          const dow = dIdx >= 0 && cols[dIdx] ? new Date(cols[dIdx] + 'T12:00:00').getDay() : -1;
+          if (!buckets[dow]) buckets[dow] = { lunch: 0, dinner: 0, total: 0, n: 0 };
+          buckets[dow].lunch += (lIdx >= 0 ? lunch : combined * 0.30);
+          buckets[dow].dinner += (dnIdx >= 0 ? dinner : combined * 0.70);
+          buckets[dow].total += combined;
+          buckets[dow].n++;
+          totalCovers += combined;
+          if (sIdx >= 0) totalSales += parseFloat((cols[sIdx] || '0').replace('$', '')) || 0;
+          rowsRead++;
+        });
+
+        const chosen = buckets[targetDow] || {
+          lunch: Object.values(buckets).reduce((a, b) => a + b.lunch, 0),
+          dinner: Object.values(buckets).reduce((a, b) => a + b.dinner, 0),
+          n: rowsRead
+        };
+        const avgL = Math.round(chosen.lunch / chosen.n);
+        const avgD = Math.round(chosen.dinner / chosen.n);
+        document.getElementById('lunchCovers').value = avgL;
+        document.getElementById('dinnerCovers').value = avgD;
+        if (totalSales > 0 && totalCovers > 0) {
+          document.getElementById('avgCheck').value = (totalSales / totalCovers).toFixed(2);
+        }
+        saveState();
+        recalc();
+        const usedDow = buckets[targetDow] ? `${DAYS[targetDow]}-specific avg (${buckets[targetDow].n} day(s))` : `overall avg (${rowsRead} day(s))`;
+        document.getElementById('historyStatus').innerHTML = `Imported ${rowsRead} day(s) — applied <strong>${usedDow}</strong>: ${avgL} lunch / ${avgD} dinner covers.`;
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSampleHistory() {
+      const sample = 'date,lunch_covers,dinner_covers,sales\n'
+        + '2026-12-03,80,195,21450\n'
+        + '2026-12-04,110,275,30030\n'
+        + '2026-12-10,85,205,22620\n'
+        + '2026-12-11,115,285,31200\n'
+        + '2026-12-17,90,220,24180\n';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
+      a.download = 'sample-opentable-history.csv';
+      a.click();
+    }
+
+    function importScheduleCsv() {
+      const file = document.getElementById('scheduleFile').files[0];
+      if (!file) return alert('Select a schedule CSV file first.');
+      const reader = new FileReader();
+      reader.onload = e => {
+        const lines = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return alert('CSV appears empty.');
+        const imported = [];
+        lines.slice(1).forEach(line => {
+          const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 5) {
+            imported.push({
+              name: cols[0], dept: cols[1], workGroup: inferWorkGroup(cols[2], cols[1]), role: cols[2],
+              rate: parseFloat(cols[3]) || 0,
+              hours: parseFloat(cols[4]) || 0,
+              weeklyHrs: cols[5] ? (parseFloat(cols[5]) || 0) : (parseFloat(cols[4]) || 0)
+            });
+          }
+        });
+        if (imported.length) {
+          shifts = imported;
+          saveState();
+          render();
+          document.getElementById('scheduleStatus').textContent = `Imported ${imported.length} shift(s) from ${file.name}.`;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSampleScheduleCsv() {
+      const sample = 'Employee,Department,Role,Rate,Hours,WeeklyHrs\n'
+        + 'Carlos Silva,Gauchos,Head Meat Carver,24.00,8,42\n'
+        + 'Rafael Mendes,Gauchos,Gaucho,20.00,7.5,35\n'
+        + 'Lucas Oliveira,Gauchos,Gaucho,20.00,7,34\n'
+        + 'Maria Santos,FOH,Lead Server,16.50,6.5,30\n'
+        + 'Emily Carter,FOH,Host (OpenTable),18.00,6,28\n'
+        + 'Diego Costa,BOH,Grill Cook,23.00,8.5,41\n'
+        + 'Andre Lima,Bar,Bartender,17.50,6.5,32\n';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
+      a.download = 'sample-schedule.csv';
+      a.click();
+    }
+
+    function exportScheduleCSV() {
+      const burdenMult = 1 + ((parseFloat(document.getElementById('burdenPct').value) || 0) / 100);
+      let csv = 'Employee,Department,WorkGroup,Role,Rate,Hours,WeeklyHrs,BaseCost,BurdenedCost\n';
+      shifts.forEach(s => {
+        const base = s.rate * s.hours;
+        csv += `"${s.name}",${s.dept},"${s.workGroup || inferWorkGroup(s.role, s.dept)}","${s.role}",${s.rate},${s.hours},${s.weeklyHrs ?? s.hours},${base.toFixed(2)},${(base * burdenMult).toFixed(2)}\n`;
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `labor-schedule-${document.getElementById('targetDate').value}.csv`;
+      a.click();
+    }
+
+    const DEMO_ACCESS_KEY = 'PICANHA2026';
+    const AUTH_FLAG = 'churrasco_demo_unlocked_v6';
+
+    function checkDemoKey() {
+      const params = new URLSearchParams(window.location.search);
+      const urlKey = (params.get('key') || '').trim().toUpperCase();
+      if (urlKey === DEMO_ACCESS_KEY) {
+        sessionStorage.setItem(AUTH_FLAG, '1');
+      }
+      if (sessionStorage.getItem(AUTH_FLAG) === '1') {
+        document.getElementById('demoKeyGate').style.display = 'none';
+      }
+    }
+
+    function unlockDemo() {
+      const val = (document.getElementById('demoKeyInput').value || '').trim().toUpperCase();
+      if (val === DEMO_ACCESS_KEY) {
+        sessionStorage.setItem(AUTH_FLAG, '1');
+        document.getElementById('demoKeyGate').style.display = 'none';
+        document.getElementById('demoKeyError').textContent = '';
+      } else {
+        document.getElementById('demoKeyError').textContent = 'Invalid key. Please check with Jake for the current demo key.';
+      }
+    }
+
+    function lockDemo() {
+      sessionStorage.removeItem(AUTH_FLAG);
+      document.getElementById('demoKeyInput').value = '';
+      document.getElementById('demoKeyGate').style.display = 'flex';
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.style.display = 'inline-block';
+    });
+
+    function installPwaApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(() => {
+          deferredInstallPrompt = null;
+          const btn = document.getElementById('installAppBtn');
+          if (btn) btn.style.display = 'none';
+        });
+      } else {
+        alert('On iPhone/iPad: tap Share -> Add to Home Screen. On Android/Chrome: tap menu -> Install app.');
+      }
+    }
+
+    checkDemoKey();
+    loadState();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
