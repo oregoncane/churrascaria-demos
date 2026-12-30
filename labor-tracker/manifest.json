@@ -1,8 +1,9 @@
 {
-  "name": "Churrascaria Labor Tracker",
+  "name": "Churrascaria Labor Tracker & Order Guide (v8)",
   "short_name": "Labor Tracker",
-  "description": "OpenTable cover forecasting, department labor % breakdown, and meat order guide.",
+  "description": "Shift scheduling, payroll burden, 1.5x overtime, SPLH productivity, and meat order guide.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",

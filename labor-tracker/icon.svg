@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="36" fill="#0f172a"/>
-  <rect x="14" y="14" width="164" height="164" rx="28" fill="#1e293b" stroke="#3b82f6" stroke-width="6"/>
-  <text x="96" y="114" font-family="system-ui, sans-serif" font-size="76" text-anchor="middle" fill="#f1f5f9">👥</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="#1e293b" stroke="#334155" stroke-width="12"/>
+  <circle cx="212" cy="184" r="46" fill="#3b82f6"/>
+  <circle cx="316" cy="196" r="36" fill="#60a5fa"/>
+  <path d="M132 308c0-44 36-74 80-74s80 30 80 74v10H132v-10z" fill="#3b82f6"/>
+  <path d="M274 312c4-34 28-56 62-56 36 0 64 24 64 56v6H274v-6z" fill="#60a5fa"/>
+  <text x="256" y="408" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="60" font-weight="700" fill="#f1f5f9">LABOR</text>
 </svg>

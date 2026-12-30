@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Churrascaria Food Cost, Full Inventory &amp; Vendor Order Guide (v8 PWA)</title>
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Food Cost" />
@@ -19,65 +20,104 @@
       --blue: #3b82f6;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    }
     .container { max-width: 1220px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
     h1 { margin: 0; font-size: 1.45rem; }
     .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
     .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .inline-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
     select, input, button, textarea {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       padding: 8px 11px; border-radius: 6px; font-size: 0.88rem;
     }
+    input[type="file"] { max-width: 100%; min-width: 0; }
     button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; cursor: pointer; }
     button.secondary { cursor: pointer; }
     button.blue { background: var(--blue); border-color: var(--blue); font-weight: 600; cursor: pointer; }
     button.danger { background: transparent; border-color: #7f1d1d; color: #fca5a5; cursor: pointer; }
     button:hover { opacity: 0.92; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 15px; min-width: 0; }
     .kpi .label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; word-break: break-word; }
+    .kpi-input { width: 100%; max-width: 150px; font-size: 1.2rem; font-weight: 700; background: #0f172a; }
+    .kpi-input-sm { width: 100%; max-width: 100px; font-size: 1.15rem; font-weight: 700; background: #0f172a; }
     .good { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--accent); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; min-width: 0; }
     .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
     .card h2 { margin: 0; font-size: 1.05rem; }
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
-    td input[type="number"] { width: 78px; padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
-    td input[type="text"] { width: 170px; padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
-    td select { padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    td input[type="number"] { width: 82px; min-width: 72px; padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
+    td input[type="text"] { width: 170px; min-width: 140px; padding: 5px 6px; background: #0f172a; font-size: 0.84rem; }
+    td select { padding: 5px 6px; background: #0f172a; font-size: 0.84rem; min-width: 90px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; background: var(--accent-soft); color: #fca5a5; margin-left: 6px; }
     .file-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
     .small { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .neg-warn { color: var(--amber); font-size: 0.72rem; display: block; margin-top: 2px; }
+    .inline-warn { color: var(--amber); font-size: 0.8rem; margin-top: 6px; display: none; }
     textarea { width: 100%; height: 72px; margin-top: 8px; background: #0f172a; font-family: monospace; font-size: 0.79rem; }
     .preview-box { margin-top: 10px; padding: 10px 12px; border: 1px solid #3b82f6; background: rgba(59,130,246,0.1); border-radius: 8px; display: none; font-size: 0.84rem; }
     .preview-box ul { margin: 6px 0 10px; padding-left: 18px; }
-    .rollup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .rollup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
     .rollup-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .rollup-card .loc-name { font-weight: 700; margin-bottom: 6px; }
     .rollup-card .loc-meta { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
     .mode-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .freq-input { width: 72px; flex: 0 0 72px; }
+    .add-form {
+      display: none; margin-bottom: 16px; padding: 12px;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+    }
+    .add-form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+      gap: 10px; align-items: end;
+    }
+    .add-form label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+    .add-form input, .add-form select { width: 100%; background: var(--card); }
+    .add-form-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     @media (max-width: 640px) {
-      body { padding: 12px; }
+      body {
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
       h1 { font-size: 1.2rem; }
+      .card { padding: 12px; }
+      .kpi { padding: 10px; }
       .controls { width: 100%; }
-      .controls select, .controls input, .controls button { flex: 1 1 auto; min-height: 40px; }
-      td input[type="number"] { min-height: 38px; font-size: 0.95rem; }
-      .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .kpi .val { font-size: 1.25rem; }
+      .controls select, .controls input:not(.freq-input), .controls button { flex: 1 1 auto; min-height: 42px; }
+      .inline-group { flex: 1 1 100%; justify-content: space-between; }
+      .inline-group.vendor-freq-group { flex: 0 1 auto; justify-content: flex-start; }
+      select, input, button, textarea { font-size: 16px; }
+      td input[type="number"], td input[type="text"], td select { min-height: 40px; font-size: 16px; }
+      td input[type="number"] { width: 88px; min-width: 82px; }
+      td input[type="text"] { min-width: 155px; }
+      td select { min-width: 110px; }
+      td button.danger { min-width: 40px; min-height: 40px; }
+      input[type="file"] { width: 100%; }
+      .mode-bar { display: grid; grid-template-columns: 1fr; gap: 8px; }
+      .mode-bar button { width: 100%; min-height: 44px; text-align: center; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      .kpi .val { font-size: 1.2rem; }
+      .kpi-input, .kpi-input-sm { max-width: 100%; font-size: 16px; min-height: 40px; }
+      .grid-2 { grid-template-columns: 1fr; }
     }
     #demoKeyGate {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96);
       display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+      overflow-y: auto;
     }
     .gate-card {
       background: #1e293b; border: 1px solid #334155; border-radius: 14px;
       padding: 28px; max-width: 400px; width: 100%; text-align: center;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45); margin: auto;
     }
     .gate-card h2 { margin: 0 0 8px; font-size: 1.35rem; }
     .gate-card p { color: #94a3b8; font-size: 0.9rem; margin: 0 0 18px; line-height: 1.45; }
@@ -105,65 +145,79 @@
     </div>
   </div>
 
-  <div class="container">
+  <div class="container" id="appContainer">
     <header>
       <div>
         <h1>🥩 Food Cost, Full Inventory &amp; Order Guide (v8)</h1>
         <div class="sub">10-Min Nightly Meat Count • Full Interval Inventory &amp; Total Food Cost % • Sales-Driven Vendor Order Guide</div>
       </div>
       <div class="controls">
-        <select id="locationSelect" onchange="handleLocationChange()">
+        <select id="locationSelect" aria-label="Location" onchange="handleLocationChange()">
           <option value="Downtown Flagship">Downtown Flagship</option>
           <option value="Westside Mall">Westside Mall</option>
           <option value="Northside Reserve">Northside Reserve</option>
         </select>
-        <input type="date" id="countDate" onchange="loadLocation()" />
-        <button class="secondary" onclick="pullPreviousEnding()">Pull Prev. Ending</button>
-        <button class="secondary" onclick="exportCSV()">Export CSV</button>
         <button class="install-btn" id="installAppBtn" style="display:none;" onclick="installPwaApp()">Install App</button>
         <button class="lock-btn" onclick="lockDemo()">Lock</button>
         <button class="danger" onclick="resetDemoData()">Reset Demo</button>
-        <button class="primary" onclick="saveCount()">Save Nightly Count</button>
       </div>
     </header>
 
     <!-- Mode Switcher -->
-    <div class="mode-bar">
-      <button id="tabNightly" class="primary" onclick="switchMode('nightly')">
+    <div class="mode-bar" role="tablist">
+      <button id="tabNightly" class="primary" role="tab" aria-selected="true" onclick="switchMode('nightly')">
         Nightly Prime Cut Count (10-Min)
       </button>
-      <button id="tabFull" class="secondary" onclick="switchMode('full')">
+      <button id="tabFull" class="secondary" role="tab" aria-selected="false" onclick="switchMode('full')">
         Full Food Inventory &amp; Total Food Cost
       </button>
-      <button id="tabOrderGuide" class="secondary" onclick="switchMode('order')">
+      <button id="tabOrderGuide" class="secondary" role="tab" aria-selected="false" onclick="switchMode('order')">
         Vendor Order Guide (Sales-Driven)
       </button>
     </div>
 
     <!-- ========================================================= -->
-    <!-- TAB 1: NIGHTLY PRIME CUT COUNT (ORIGINAL UNTOUCHED FLOW)  -->
+    <!-- TAB 1: NIGHTLY PRIME CUT COUNT                            -->
     <!-- ========================================================= -->
     <div id="nightlyView">
-      <div class="kpis">
-        <div class="kpi">
-          <div class="label">Daily Food Sales ($)</div>
-          <div class="val"><input type="number" id="dailySales" value="18500" step="100" style="width:140px;font-size:1.25rem;font-weight:700;" oninput="saveAndRecalc()" /></div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Nightly Count Session</h2>
+            <div class="sub">Select date to load or save the 10-minute high-cost protein count</div>
+          </div>
+          <div class="controls">
+            <div class="inline-group">
+              <label class="small" for="countDate" style="margin:0;">Count Date</label>
+              <input type="date" id="countDate" onchange="loadLocation()" />
+            </div>
+            <button class="secondary" onclick="pullPreviousEnding()">Pull Prev. Ending</button>
+            <button class="secondary" onclick="exportCSV()">Export CSV</button>
+            <button class="primary" onclick="saveCount()">Save Nightly Count</button>
+          </div>
         </div>
-        <div class="kpi">
-          <div class="label">Actual Meat Usage (Yield-Adj.)</div>
-          <div class="val" id="kpiUsageCost">$0.00</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Waste / Staff Meal Cost</div>
-          <div class="val" id="kpiWasteCost">$0.00</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Nightly Food Cost %</div>
-          <div class="val" id="kpiFoodPct">0.0%</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Target Variance (32.0%)</div>
-          <div class="val" id="kpiVariance">0.0%</div>
+
+        <div class="kpis" style="margin-top: 14px; margin-bottom: 0;">
+          <div class="kpi">
+            <div class="label">Daily Food Sales ($)</div>
+            <div class="val"><input type="number" id="dailySales" class="kpi-input" value="18500" min="0" step="100" inputmode="decimal" oninput="saveAndRecalc()" /></div>
+          </div>
+          <div class="kpi">
+            <div class="label">Actual Meat Usage (Yield-Adj.)</div>
+            <div class="val" id="kpiUsageCost">$0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Waste / Staff Meal Cost</div>
+            <div class="val" id="kpiWasteCost">$0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Nightly Food Cost %</div>
+            <div class="val" id="kpiFoodPct">0.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Target Variance (32.0%)</div>
+            <div class="val" id="kpiVariance">0.0%</div>
+          </div>
         </div>
       </div>
 
@@ -203,7 +257,7 @@
             <button class="secondary" onclick="parseInvoiceFile()">Preview Invoice</button>
             <button class="secondary" onclick="downloadSampleInvoiceCsv()">Sample CSV</button>
           </div>
-          <textarea id="invoicePaste" placeholder="Or paste invoice lines, e.g.:&#10;Picanha, 45, 10.10&#10;Ribeye 30 lb $12.60"></textarea>
+          <textarea id="invoicePaste" placeholder="Or paste invoice lines, e.g.:&#10;Picanha, 45, 10.10&#10;Ribeye 30 lb @ $12.60"></textarea>
           <button class="secondary" style="margin-top:6px;" onclick="parsePastedInvoice()">Preview Pasted Lines</button>
           <div id="invoicePreview" class="preview-box"></div>
           <ul id="invoiceLog" class="small" style="padding-left:18px; margin-top:10px;"></ul>
@@ -243,22 +297,26 @@
             <div class="sub">Use for weekly, bi-weekly, or monthly full counts across all food categories</div>
           </div>
           <div class="controls">
-            <label class="small" style="margin:0;">Period Start</label>
-            <input type="date" id="fullStartDate" onchange="loadFullInventory()" />
-            <label class="small" style="margin:0;">Period End</label>
-            <input type="date" id="fullEndDate" onchange="loadFullInventory()" />
+            <div class="inline-group">
+              <label class="small" for="fullStartDate" style="margin:0;">Period Start</label>
+              <input type="date" id="fullStartDate" onchange="handleFullStartDateChange()" />
+            </div>
+            <div class="inline-group">
+              <label class="small" for="fullEndDate" style="margin:0;">Period End</label>
+              <input type="date" id="fullEndDate" onchange="loadFullInventory()" />
+            </div>
             <button class="secondary" onclick="pullFullPrevEnding()">Pull Prev. Ending</button>
             <button class="secondary" onclick="exportFullCsv()">Export CSV</button>
             <button class="primary" onclick="saveFullInventory()">Save Full Count</button>
           </div>
         </div>
+        <div id="fullDateWarn" class="inline-warn">⚠️ Period Start is after Period End. Please check your date range.</div>
 
         <div class="kpis" style="margin-top: 14px; margin-bottom: 0;">
           <div class="kpi">
             <div class="label">Period Total Food Sales ($)</div>
             <div class="val">
-              <input type="number" id="fullPeriodSales" value="129500" step="500"
-                     style="width:150px;font-size:1.2rem;font-weight:700;"
+              <input type="number" id="fullPeriodSales" class="kpi-input" value="129500" min="0" step="500" inputmode="decimal"
                      oninput="saveFullInventory(true); recalcFull();" />
             </div>
           </div>
@@ -285,7 +343,7 @@
         <div class="card-head">
           <h2>All Inventory Items (All Categories)</h2>
           <div class="controls">
-            <select id="fullCategoryFilter" onchange="renderFullTable()">
+            <select id="fullCategoryFilter" aria-label="Filter by category" onchange="renderFullTable()">
               <option value="ALL">All Categories</option>
               <option value="Proteins">Proteins</option>
               <option value="Market Table / Produce">Market Table / Produce</option>
@@ -343,27 +401,24 @@
           <div class="kpi">
             <div class="label">Projected Sales ($)</div>
             <div class="val">
-              <input type="number" id="ogProjectedSales" value="129500" step="1000"
-                     style="width:150px;font-size:1.15rem;font-weight:700;"
-                     oninput="saveOrderGuide(true); renderOrderGuide();" />
+              <input type="number" id="ogProjectedSales" class="kpi-input" value="129500" min="0" step="1000" inputmode="decimal"
+                     oninput="handleOrderParamInput()" />
             </div>
             <div class="small">Basis for par calculation</div>
           </div>
           <div class="kpi">
             <div class="label">Sales Basis Period (Days)</div>
             <div class="val">
-              <input type="number" id="ogSalesDays" value="7" min="1" max="31"
-                     style="width:90px;font-size:1.15rem;font-weight:700;"
-                     oninput="saveOrderGuide(true); renderOrderGuide();" />
+              <input type="number" id="ogSalesDays" class="kpi-input-sm" value="7" min="1" max="31" inputmode="numeric"
+                     oninput="handleOrderParamInput()" />
             </div>
             <div class="small">e.g. 7 = weekly sales</div>
           </div>
           <div class="kpi">
             <div class="label">Safety Buffer (%)</div>
             <div class="val">
-              <input type="number" id="ogBufferPct" value="10" min="0" max="50" step="1"
-                     style="width:90px;font-size:1.15rem;font-weight:700;"
-                     oninput="saveOrderGuide(true); renderOrderGuide();" />
+              <input type="number" id="ogBufferPct" class="kpi-input-sm" value="10" min="0" max="100" step="1" inputmode="numeric"
+                     oninput="handleOrderParamInput()" />
             </div>
             <div class="small">Extra cushion for spikes</div>
           </div>
@@ -378,10 +433,47 @@
         <div class="card-head">
           <h2>Order by Vendor</h2>
           <div class="controls">
-            <select id="ogVendorFilter" onchange="renderOrderGuide()"></select>
-            <button class="secondary" onclick="addOrderGuideItem()">+ Add Item / Vendor</button>
+            <select id="ogVendorFilter" aria-label="Filter by vendor" onchange="renderOrderGuide()"></select>
+            <button class="secondary" onclick="toggleOgAddForm()">+ Add Item / Vendor</button>
           </div>
         </div>
+
+        <div id="ogAddForm" class="add-form">
+          <div class="add-form-grid">
+            <div>
+              <label for="ogNewVendor">Vendor</label>
+              <input type="text" id="ogNewVendor" list="ogVendorDatalist" placeholder="e.g. Prime Meats Supply" />
+              <datalist id="ogVendorDatalist"></datalist>
+            </div>
+            <div>
+              <label for="ogNewName">Item Name</label>
+              <input type="text" id="ogNewName" placeholder="e.g. Top Sirloin" />
+            </div>
+            <div>
+              <label for="ogNewUnit">Unit</label>
+              <select id="ogNewUnit">
+                <option value="lb">lb</option>
+                <option value="case" selected>case</option>
+                <option value="gal">gal</option>
+                <option value="each">each</option>
+                <option value="oz">oz</option>
+              </select>
+            </div>
+            <div>
+              <label for="ogNewCost">Unit Cost ($)</label>
+              <input type="number" id="ogNewCost" value="0" min="0" step="0.05" inputmode="decimal" />
+            </div>
+            <div>
+              <label for="ogNewHist">Hist. Usage / $1k</label>
+              <input type="number" id="ogNewHist" value="0.10" min="0" step="0.01" inputmode="decimal" />
+            </div>
+          </div>
+          <div class="add-form-actions">
+            <button class="primary" onclick="submitOgAddForm()">Add to Order Guide</button>
+            <button class="secondary" onclick="toggleOgAddForm(false)">Cancel</button>
+          </div>
+        </div>
+
         <div id="ogVendorTables"></div>
         <div class="small">
           Formula: <code>Auto Par = (Projected Daily Sales ÷ 1,000) × Hist. Usage per $1k Sales × Order Frequency Days × (1 + Safety Buffer %)</code>.
@@ -393,7 +485,117 @@
 
   <script>
     const LOCATIONS = ["Downtown Flagship", "Westside Mall", "Northside Reserve"];
+    const DEFAULT_DAILY_SALES = 18500;
+    const DEFAULT_FULL_SALES = 129500;
+    const DEFAULT_OG_SALES = 129500;
+    const DEFAULT_OG_DAYS = 7;
+    const DEFAULT_OG_BUFFER = 10;
     let currentMode = 'nightly';
+
+    // =========================================================
+    // SHARED UTILITIES (SECURITY, DATES, CSV, SAFE STORAGE)
+    // =========================================================
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getLocalIsoDate(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftLocalIsoDate(isoDate, deltaDays) {
+      if (!isValidIsoDate(isoDate)) return getLocalIsoDate();
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return getLocalIsoDate(dt);
+    }
+
+    function isValidIsoDate(str) {
+      return typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str);
+    }
+
+    function parseCurrency(val) {
+      const num = parseFloat(String(val ?? '').replace(/[$,\s]/g, ''));
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    function nonNeg(val, fallback = 0) {
+      const num = typeof val === 'number' ? val : parseFloat(val);
+      return Number.isFinite(num) ? Math.max(0, num) : fallback;
+    }
+
+    function clampNum(val, min, max, fallback) {
+      const num = typeof val === 'number' ? val : parseFloat(val);
+      if (!Number.isFinite(num)) return fallback;
+      return Math.min(max, Math.max(min, num));
+    }
+
+    function safeGetJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function safeSetJson(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function csvCell(val) {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function downloadCsv(filename, csvText) {
+      const url = URL.createObjectURL(new Blob([csvText], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
     function switchMode(mode) {
       currentMode = mode;
@@ -404,6 +606,10 @@
       document.getElementById('tabNightly').className = mode === 'nightly' ? 'primary' : 'secondary';
       document.getElementById('tabFull').className = mode === 'full' ? 'primary' : 'secondary';
       document.getElementById('tabOrderGuide').className = mode === 'order' ? 'primary' : 'secondary';
+
+      document.getElementById('tabNightly').setAttribute('aria-selected', String(mode === 'nightly'));
+      document.getElementById('tabFull').setAttribute('aria-selected', String(mode === 'full'));
+      document.getElementById('tabOrderGuide').setAttribute('aria-selected', String(mode === 'order'));
 
       if (mode === 'full') loadFullInventory();
       if (mode === 'order') loadOrderGuide();
@@ -427,66 +633,114 @@
       { id: 6, name: "Pork Linguica", cost: 4.10, yieldPct: 98, begin: 70, invoice: 0, end: 48, waste: 0.5 }
     ];
 
-    document.getElementById('countDate').valueAsDate = new Date();
+    document.getElementById('countDate').value = getLocalIsoDate();
     let items = [];
     let pendingInvoiceMatches = [];
 
-    function storageKey(loc = document.getElementById('locationSelect').value, dt = document.getElementById('countDate').value) {
+    function ensureCountDate() {
+      const el = document.getElementById('countDate');
+      if (!isValidIsoDate(el.value)) el.value = getLocalIsoDate();
+      return el.value;
+    }
+
+    function storageKey(loc = document.getElementById('locationSelect').value, dt = ensureCountDate()) {
       return `churrasco_fc_v4_${loc}_${dt}`;
     }
 
     function loadLocation() {
-      const saved = localStorage.getItem(storageKey());
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      ensureCountDate();
+      cancelInvoicePreview();
+      document.getElementById('invoiceLog').innerHTML = '';
+      document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
+
+      const parsed = safeGetJson(storageKey());
+      if (parsed && Array.isArray(parsed.items)) {
         items = parsed.items;
-        document.getElementById('dailySales').value = parsed.dailySales;
+        document.getElementById('dailySales').value = parsed.dailySales ?? DEFAULT_DAILY_SALES;
       } else {
         items = JSON.parse(JSON.stringify(defaultItems));
+        document.getElementById('dailySales').value = DEFAULT_DAILY_SALES;
       }
       renderTable();
       renderRollup();
+    }
+
+    function computeNightlyRow(item) {
+      const rawDiff = item.begin + item.invoice - item.end;
+      const rawUsage = Math.max(0, rawDiff);
+      const yPct = clampNum(item.yieldPct, 1, 100, 100);
+      const effCost = item.cost / (yPct / 100);
+      const cost = rawUsage * effCost;
+      return { rawDiff, rawUsage, effCost, cost };
     }
 
     function renderTable() {
       const tbody = document.getElementById('countTableBody');
       tbody.innerHTML = '';
       items.forEach((item, idx) => {
-        const rawUsage = Math.max(0, item.begin + item.invoice - item.end);
-        const effCost = item.yieldPct > 0 ? item.cost / (item.yieldPct / 100) : item.cost;
-        const cost = rawUsage * effCost;
+        const { rawDiff, rawUsage, cost } = computeNightlyRow(item);
+        const yPct = clampNum(item.yieldPct, 1, 100, 100);
         const tr = document.createElement('tr');
+        tr.dataset.rowIdx = String(idx);
         tr.innerHTML = `
-          <td><input type="text" value="${item.name}" onchange="updateField(${idx}, 'name', this.value)" /></td>
-          <td><input type="number" step="0.05" value="${item.cost}" onchange="updateField(${idx}, 'cost', this.value)" /></td>
-          <td><input type="number" step="1" min="50" max="100" value="${item.yieldPct ?? 100}" onchange="updateField(${idx}, 'yieldPct', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.begin}" onchange="updateField(${idx}, 'begin', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.invoice}" onchange="updateField(${idx}, 'invoice', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.end}" onchange="updateField(${idx}, 'end', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.waste ?? 0}" onchange="updateField(${idx}, 'waste', this.value)" /></td>
-          <td>${rawUsage.toFixed(1)} lb</td>
-          <td><strong>$${cost.toFixed(2)}</strong></td>
-          <td><button class="danger" style="padding:4px 8px;" onclick="removeProtein(${idx})">✕</button></td>
+          <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateField(${idx}, 'name', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.05" inputmode="decimal" value="${item.cost}" onchange="updateField(${idx}, 'cost', this.value, this)" /></td>
+          <td><input type="number" min="1" max="100" step="1" inputmode="numeric" value="${yPct}" onchange="updateField(${idx}, 'yieldPct', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.begin}" onchange="updateField(${idx}, 'begin', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.invoice}" onchange="updateField(${idx}, 'invoice', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.end}" onchange="updateField(${idx}, 'end', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.waste ?? 0}" onchange="updateField(${idx}, 'waste', this.value, this)" /></td>
+          <td data-cell="usage">${rawUsage.toFixed(1)} lb${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}</td>
+          <td data-cell="cost"><strong>$${cost.toFixed(2)}</strong></td>
+          <td><button class="danger" style="padding:4px 8px;" aria-label="Remove item" onclick="removeProtein(${idx})">✕</button></td>
         `;
         tbody.appendChild(tr);
       });
       recalc();
     }
 
-    function updateField(idx, field, val) {
-      items[idx][field] = field === 'name' ? val : (parseFloat(val) || 0);
+    function updateNightlyRowCells(idx) {
+      const tr = document.querySelector(`#countTableBody tr[data-row-idx="${idx}"]`);
+      if (!tr || !items[idx]) return;
+      const { rawDiff, rawUsage, cost } = computeNightlyRow(items[idx]);
+      const usageCell = tr.querySelector('[data-cell="usage"]');
+      const costCell = tr.querySelector('[data-cell="cost"]');
+      if (usageCell) {
+        usageCell.innerHTML = `${rawUsage.toFixed(1)} lb${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}`;
+      }
+      if (costCell) {
+        costCell.innerHTML = `<strong>$${cost.toFixed(2)}</strong>`;
+      }
+    }
+
+    function updateField(idx, field, val, inputEl) {
+      if (!items[idx]) return;
+      if (field === 'name') {
+        items[idx].name = val;
+      } else if (field === 'yieldPct') {
+        const clamped = clampNum(val, 1, 100, 100);
+        items[idx].yieldPct = clamped;
+        if (inputEl) inputEl.value = clamped;
+      } else {
+        const cleaned = nonNeg(val, 0);
+        items[idx][field] = cleaned;
+        if (inputEl && String(cleaned) !== String(val).trim() && val !== '') inputEl.value = cleaned;
+      }
+      saveCount(true);
+      updateNightlyRowCells(idx);
+      recalc();
+      renderRollup();
+    }
+
+    function addProtein() {
+      items.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: "New Protein Cut", cost: 10.00, yieldPct: 92, begin: 0, invoice: 0, end: 0, waste: 0 });
       saveCount(true);
       renderTable();
       renderRollup();
     }
 
-    function addProtein() {
-      items.push({ id: Date.now(), name: "New Protein Cut", cost: 10.00, yieldPct: 92, begin: 0, invoice: 0, end: 0, waste: 0 });
-      saveCount(true);
-      renderTable();
-    }
-
     function removeProtein(idx) {
+      cancelInvoicePreview();
       items.splice(idx, 1);
       saveCount(true);
       renderTable();
@@ -494,6 +748,8 @@
     }
 
     function saveAndRecalc() {
+      const salesEl = document.getElementById('dailySales');
+      if (parseFloat(salesEl.value) < 0) salesEl.value = 0;
       saveCount(true);
       recalc();
       renderRollup();
@@ -502,17 +758,16 @@
     function computeTotals(itemList, sales) {
       let totalCost = 0, wasteCost = 0;
       itemList.forEach(i => {
-        const effCost = (i.yieldPct && i.yieldPct > 0) ? i.cost / (i.yieldPct / 100) : i.cost;
-        const usage = Math.max(0, i.begin + i.invoice - i.end);
-        totalCost += usage * effCost;
-        wasteCost += (i.waste || 0) * effCost;
+        const { rawUsage, effCost } = computeNightlyRow(i);
+        totalCost += rawUsage * effCost;
+        wasteCost += nonNeg(i.waste, 0) * effCost;
       });
       const pct = sales > 0 ? (totalCost / sales) * 100 : 0;
       return { totalCost, wasteCost, pct, variance: pct - 32.0 };
     }
 
     function recalc() {
-      const sales = parseFloat(document.getElementById('dailySales').value) || 0;
+      const sales = nonNeg(document.getElementById('dailySales').value, 0);
       const { totalCost, wasteCost, pct, variance } = computeTotals(items, sales);
       document.getElementById('kpiUsageCost').textContent = '$' + totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById('kpiWasteCost').textContent = '$' + wasteCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -526,60 +781,89 @@
 
     function pullPreviousEnding() {
       const loc = document.getElementById('locationSelect').value;
-      const curr = new Date(document.getElementById('countDate').value + 'T12:00:00');
-      curr.setDate(curr.getDate() - 1);
-      const prevKey = storageKey(loc, curr.toISOString().slice(0, 10));
-      const prevSaved = localStorage.getItem(prevKey);
-      if (!prevSaved) {
-        alert('No saved count found for ' + curr.toISOString().slice(0, 10) + ' at ' + loc + '.');
+      const curDate = ensureCountDate();
+      const prevDate = shiftLocalIsoDate(curDate, -1);
+      const prevSaved = safeGetJson(storageKey(loc, prevDate));
+      if (!prevSaved || !Array.isArray(prevSaved.items)) {
+        alert(`No saved count found for ${prevDate} at ${loc}.`);
         return;
       }
-      const prevItems = JSON.parse(prevSaved).items;
       let pulled = 0;
       items.forEach(item => {
-        const match = prevItems.find(p => p.name.toLowerCase() === item.name.toLowerCase());
-        if (match) { item.begin = match.end; pulled++; }
+        const match = prevSaved.items.find(p => (p.name || '').trim().toLowerCase() === (item.name || '').trim().toLowerCase());
+        if (match) { item.begin = nonNeg(match.end, 0); pulled++; }
       });
       saveCount(true);
       renderTable();
-      alert(`Pulled ${pulled} ending count(s) from ${curr.toISOString().slice(0, 10)} into Beginning Inventory.`);
+      renderRollup();
+      alert(`Pulled ${pulled} ending count(s) from ${prevDate} into Beginning Inventory.`);
     }
 
     function saveCount(silent = false) {
-      localStorage.setItem(storageKey(), JSON.stringify({
+      const dt = ensureCountDate();
+      const ok = safeSetJson(storageKey(document.getElementById('locationSelect').value, dt), {
         items,
-        dailySales: parseFloat(document.getElementById('dailySales').value) || 0
-      }));
-      if (!silent) alert('Saved nightly count for ' + document.getElementById('locationSelect').value + ' (' + document.getElementById('countDate').value + ').');
+        dailySales: nonNeg(document.getElementById('dailySales').value, 0)
+      });
+      renderRollup();
+      if (!silent) {
+        alert(ok
+          ? `Saved nightly count for ${document.getElementById('locationSelect').value} (${dt}).`
+          : 'Unable to save to browser storage (storage full or blocked).');
+      }
     }
 
     function resetDemoData() {
-      if (!confirm('Reset the current location/date back to default demo numbers?')) return;
-      localStorage.removeItem(storageKey());
-      document.getElementById('dailySales').value = 18500;
-      items = JSON.parse(JSON.stringify(defaultItems));
-      renderTable();
-      renderRollup();
+      const loc = document.getElementById('locationSelect').value;
+      if (currentMode === 'nightly') {
+        if (!confirm(`Reset Nightly Count for ${loc} (${ensureCountDate()}) back to default demo numbers?`)) return;
+        localStorage.removeItem(storageKey());
+        document.getElementById('dailySales').value = DEFAULT_DAILY_SALES;
+        items = JSON.parse(JSON.stringify(defaultItems));
+        cancelInvoicePreview();
+        document.getElementById('invoiceLog').innerHTML = '';
+        document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
+        renderTable();
+        renderRollup();
+      } else if (currentMode === 'full') {
+        if (!confirm(`Reset Full Food Inventory for ${loc} (ending ${ensureFullEndDate()}) back to default demo numbers?`)) return;
+        localStorage.removeItem(fullStorageKey());
+        const endDt = ensureFullEndDate();
+        document.getElementById('fullStartDate').value = shiftLocalIsoDate(endDt, -6);
+        document.getElementById('fullPeriodSales').value = DEFAULT_FULL_SALES;
+        fullItems = JSON.parse(JSON.stringify(defaultFullItems));
+        validateFullDateRange();
+        renderFullTable();
+      } else {
+        if (!confirm(`Reset Vendor Order Guide for ${loc} back to default demo numbers?`)) return;
+        localStorage.removeItem(ogStorageKey());
+        document.getElementById('ogProjectedSales').value = DEFAULT_OG_SALES;
+        document.getElementById('ogSalesDays').value = DEFAULT_OG_DAYS;
+        document.getElementById('ogBufferPct').value = DEFAULT_OG_BUFFER;
+        ogItems = JSON.parse(JSON.stringify(defaultOrderGuideItems));
+        refreshVendorFilter();
+        renderOrderGuide();
+      }
     }
 
     function renderRollup() {
-      const dt = document.getElementById('countDate').value;
+      const dt = ensureCountDate();
       const grid = document.getElementById('rollupGrid');
       grid.innerHTML = '';
       LOCATIONS.forEach(loc => {
-        const saved = localStorage.getItem(storageKey(loc, dt));
+        const p = safeGetJson(storageKey(loc, dt));
         let html = '';
-        if (saved) {
-          const p = JSON.parse(saved);
-          const t = computeTotals(p.items, p.dailySales);
+        if (p && Array.isArray(p.items)) {
+          const sales = nonNeg(p.dailySales, 0);
+          const t = computeTotals(p.items, sales);
           const cls = t.pct <= 32 ? 'good' : t.pct <= 35 ? 'warn' : 'bad';
-          html = `<div class="loc-meta">Sales: $${p.dailySales.toLocaleString()}<br>Usage: $${t.totalCost.toFixed(0)} | Waste: $${t.wasteCost.toFixed(0)}<br>Food Cost: <strong class="${cls}">${t.pct.toFixed(1)}%</strong></div>`;
+          html = `<div class="loc-meta">Sales: $${sales.toLocaleString()}<br>Usage: $${t.totalCost.toFixed(0)} | Waste: $${t.wasteCost.toFixed(0)}<br>Food Cost: <strong class="${cls}">${t.pct.toFixed(1)}%</strong></div>`;
         } else {
-          html = `<div class="loc-meta">No count saved for ${dt} yet.</div>`;
+          html = `<div class="loc-meta">No count saved for ${escapeHtml(dt)} yet.</div>`;
         }
         const div = document.createElement('div');
         div.className = 'rollup-card';
-        div.innerHTML = `<div class="loc-name">${loc}</div>${html}`;
+        div.innerHTML = `<div class="loc-name">${escapeHtml(loc)}</div>${html}`;
         grid.appendChild(div);
       });
     }
@@ -590,54 +874,78 @@
       let unmatched = 0;
       lines.forEach(line => {
         let name, qty, price;
-        const parts = line.split(',');
-        if (parts.length >= 2 && !isNaN(parseFloat(parts[1]))) {
-          name = parts[0].replace(/^"|"$/g, '').trim();
-          qty = parseFloat(parts[1]);
-          price = parts[2] ? parseFloat(parts[2].replace('$', '')) : null;
+        const parts = parseCsvLine(line);
+        if (parts.length >= 2 && Number.isFinite(parseCurrency(parts[1]))) {
+          name = parts[0].trim();
+          qty = parseCurrency(parts[1]);
+          price = parts[2] ? parseCurrency(parts[2]) : null;
+          if (!Number.isFinite(price)) price = null;
         } else {
-          const m = line.match(/^([A-Za-z][A-Za-z\s\-()]+?)\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs)?(?:\s+\$?(\d+(?:\.\d+)?))?/i);
-          if (m) { name = m[1].trim(); qty = parseFloat(m[2]); price = m[3] ? parseFloat(m[3]) : null; }
+          const m = line.match(/^([A-Za-z][A-Za-z0-9\s\-()&/]+?)\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs)?(?:\s+(?:@\s*)?\$?(\d+(?:,\d{3})*(?:\.\d+)?))?/i);
+          if (m) {
+            name = m[1].trim();
+            qty = parseFloat(m[2]);
+            price = m[3] ? parseCurrency(m[3]) : null;
+          }
         }
-        if (!name || isNaN(qty)) return;
-        const idx = items.findIndex(i => i.name.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(i.name.split(' ')[0].toLowerCase()));
-        if (idx >= 0) pendingInvoiceMatches.push({ idx, targetName: items[idx].name, qty, price, sourceLabel });
-        else unmatched++;
+        if (!name || name.length < 2 || !Number.isFinite(qty) || qty <= 0) return;
+        const needle = name.toLowerCase();
+        const matchedItem = items.find(i => {
+          const itemName = (i.name || '').trim().toLowerCase();
+          if (itemName.length < 2) return false;
+          const firstWord = itemName.split(/\s+/)[0];
+          return itemName.includes(needle) || needle.includes(itemName) || (firstWord.length >= 3 && needle.includes(firstWord));
+        });
+        if (matchedItem) {
+          pendingInvoiceMatches.push({
+            itemId: matchedItem.id,
+            targetName: matchedItem.name,
+            qty,
+            price: (price && price > 0) ? price : null,
+            sourceLabel
+          });
+        } else {
+          unmatched++;
+        }
       });
 
       const box = document.getElementById('invoicePreview');
       if (!pendingInvoiceMatches.length) {
         box.style.display = 'block';
-        box.innerHTML = `<strong>No matching cuts found</strong> in ${sourceLabel}. Unmatched lines: ${unmatched}.`;
+        box.innerHTML = `<strong>No matching cuts found</strong> in ${escapeHtml(sourceLabel)}. Unmatched lines: ${unmatched}.`;
         return;
       }
       box.style.display = 'block';
-      box.innerHTML = `<strong>Preview (${sourceLabel}): Matched ${pendingInvoiceMatches.length} item(s)</strong>${unmatched ? ` (${unmatched} unmatched)` : ''}`
-        + `<ul>${pendingInvoiceMatches.map(m => `<li>${m.targetName}: +${m.qty} lb${m.price ? ` @ $${m.price.toFixed(2)}/lb` : ''}</li>`).join('')}</ul>`
+      box.innerHTML = `<strong>Preview (${escapeHtml(sourceLabel)}): Matched ${pendingInvoiceMatches.length} item(s)</strong>${unmatched ? ` (${unmatched} unmatched)` : ''}`
+        + `<ul>${pendingInvoiceMatches.map(m => `<li>${escapeHtml(m.targetName)}: +${m.qty} lb${m.price ? ` @ $${m.price.toFixed(2)}/lb` : ''}</li>`).join('')}</ul>`
         + `<button class="blue" onclick="confirmApplyInvoice()">Confirm &amp; Apply</button> `
         + `<button class="secondary" onclick="cancelInvoicePreview()">Cancel</button>`;
     }
 
     function confirmApplyInvoice() {
-      pendingInvoiceMatches.forEach(m => {
-        items[m.idx].invoice += m.qty;
-        if (m.price && !isNaN(m.price)) items[m.idx].cost = m.price;
-      });
+      let applied = 0;
       const label = pendingInvoiceMatches[0]?.sourceLabel || 'Invoice';
-      const count = pendingInvoiceMatches.length;
+      pendingInvoiceMatches.forEach(m => {
+        const target = items.find(i => i.id === m.itemId);
+        if (!target) return;
+        target.invoice = nonNeg(target.invoice, 0) + m.qty;
+        if (m.price && Number.isFinite(m.price)) target.cost = nonNeg(m.price, target.cost);
+        applied++;
+      });
       pendingInvoiceMatches = [];
       document.getElementById('invoicePreview').style.display = 'none';
       saveCount(true);
       renderTable();
       renderRollup();
       const li = document.createElement('li');
-      li.textContent = `${label}: confirmed & applied ${count} item(s) to Invoice Receipts.`;
+      li.textContent = `${label}: confirmed & applied ${applied} item(s) to Invoice Receipts.`;
       document.getElementById('invoiceLog').prepend(li);
     }
 
     function cancelInvoicePreview() {
       pendingInvoiceMatches = [];
-      document.getElementById('invoicePreview').style.display = 'none';
+      const box = document.getElementById('invoicePreview');
+      if (box) box.style.display = 'none';
     }
 
     function parseInvoiceFile() {
@@ -667,18 +975,20 @@
       reader.onload = e => {
         const lines = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (lines.length < 2) return alert('CSV appears empty.');
-        const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
-        const salesIdx = headers.findIndex(h => h.includes('sales') || h.includes('amount') || h.includes('total'));
+        const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+        let salesIdx = headers.findIndex(h => h === 'sales' || h === 'total_sales' || h === 'amount' || h === 'total');
+        if (salesIdx < 0) salesIdx = headers.findIndex(h => h.includes('sales') || h.includes('amount') || h.includes('total'));
         const catIdx = headers.findIndex(h => h.includes('category') || h.includes('item') || h.includes('type'));
         if (salesIdx < 0) {
-          document.getElementById('posSummary').innerHTML = `⚠️ Could not find a sales column. Detected headers: <code>${headers.join(', ')}</code>.`;
+          document.getElementById('posSummary').innerHTML = `⚠️ Could not find a sales column. Detected headers: <code>${escapeHtml(headers.join(', '))}</code>.`;
           return;
         }
         let total = 0;
         const cats = {};
         lines.slice(1).forEach(line => {
-          const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
-          const val = parseFloat((cols[salesIdx] || '0').replace('$', '')) || 0;
+          const cols = parseCsvLine(line);
+          const parsedVal = parseCurrency(cols[salesIdx]);
+          const val = Number.isFinite(parsedVal) ? Math.max(0, parsedVal) : 0;
           const cat = catIdx >= 0 ? (cols[catIdx] || 'Other') : 'Total';
           total += val;
           cats[cat] = (cats[cat] || 0) + val;
@@ -687,39 +997,33 @@
         saveCount(true);
         recalc();
         renderRollup();
-        const summary = Object.entries(cats).map(([k, v]) => `${k}: <strong>${total ? ((v / total) * 100).toFixed(1) : 0}%</strong>`).join(' | ');
-        document.getElementById('posSummary').innerHTML = `Imported $${total.toLocaleString()} (mapped <code>${headers[salesIdx]}</code>${catIdx >= 0 ? ` & <code>${headers[catIdx]}</code>` : ''}) — ${summary}`;
+        const summary = Object.entries(cats)
+          .map(([k, v]) => `${escapeHtml(k)}: <strong>${total ? ((v / total) * 100).toFixed(1) : 0}%</strong>`)
+          .join(' | ');
+        document.getElementById('posSummary').innerHTML =
+          `Imported $${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} (mapped <code>${escapeHtml(headers[salesIdx])}</code>${catIdx >= 0 ? ` &amp; <code>${escapeHtml(headers[catIdx])}</code>` : ''}) — ${summary}`;
       };
       reader.readAsText(file);
     }
 
     function downloadSampleInvoiceCsv() {
       const sample = 'Picanha,45,10.10\nRibeye,30,12.60\nFilet Mignon,18,18.50\nLamb Chops,15,15.20\n';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
-      a.download = 'sample-vendor-invoice.csv';
-      a.click();
+      downloadCsv('sample-vendor-invoice.csv', sample);
     }
 
     function downloadSamplePosCsv() {
       const sample = 'category,qty,sales\nFull Rodizio,210,14700\nMarket Table Only,42,1890\nBar/Dessert,95,1910\n';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([sample], { type: 'text/csv' }));
-      a.download = 'sample-pos-mix.csv';
-      a.click();
+      downloadCsv('sample-pos-mix.csv', sample);
     }
 
     function exportCSV() {
       let csv = 'Item,Cost,YieldPct,BeginLb,InvoiceLb,EndLb,WasteLb,UsageLb,AdjUsageCost\n';
       items.forEach(i => {
-        const eff = i.yieldPct > 0 ? i.cost / (i.yieldPct / 100) : i.cost;
-        const u = Math.max(0, i.begin + i.invoice - i.end);
-        csv += `"${i.name}",${i.cost},${i.yieldPct},${i.begin},${i.invoice},${i.end},${i.waste || 0},${u.toFixed(1)},${(u * eff).toFixed(2)}\n`;
+        const { rawUsage, cost } = computeNightlyRow(i);
+        const yPct = clampNum(i.yieldPct, 1, 100, 100);
+        csv += `${csvCell(i.name)},${i.cost},${yPct},${i.begin},${i.invoice},${i.end},${i.waste || 0},${rawUsage.toFixed(1)},${cost.toFixed(2)}\n`;
       });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `nightly-food-cost-${document.getElementById('countDate').value}.csv`;
-      a.click();
+      downloadCsv(`nightly-food-cost-${ensureCountDate()}.csv`, csv);
     }
 
     // =========================================================
@@ -748,29 +1052,42 @@
 
     let fullItems = [];
 
-    function fullStorageKey() {
-      const loc = document.getElementById('locationSelect').value;
-      const endDt = document.getElementById('fullEndDate').value;
+    function ensureFullEndDate() {
+      const endEl = document.getElementById('fullEndDate');
+      if (!isValidIsoDate(endEl.value)) endEl.value = getLocalIsoDate();
+      return endEl.value;
+    }
+
+    function fullStorageKey(loc = document.getElementById('locationSelect').value, endDt = ensureFullEndDate()) {
       return `churrasco_full_inv_${loc}_${endDt}`;
     }
 
+    function validateFullDateRange() {
+      const s = document.getElementById('fullStartDate').value;
+      const e = document.getElementById('fullEndDate').value;
+      const warn = document.getElementById('fullDateWarn');
+      if (warn) warn.style.display = (isValidIsoDate(s) && isValidIsoDate(e) && s > e) ? 'block' : 'none';
+    }
+
+    function handleFullStartDateChange() {
+      validateFullDateRange();
+      saveFullInventory(true);
+    }
+
     function loadFullInventory() {
-      const endEl = document.getElementById('fullEndDate');
+      const endDt = ensureFullEndDate();
       const startEl = document.getElementById('fullStartDate');
-      if (!endEl.value) endEl.valueAsDate = new Date();
-      if (!startEl.value) {
-        const d = new Date(endEl.value + 'T12:00:00');
-        d.setDate(d.getDate() - 6);
-        startEl.value = d.toISOString().slice(0, 10);
-      }
-      const saved = localStorage.getItem(fullStorageKey());
-      if (saved) {
-        const parsed = JSON.parse(saved);
+      const parsed = safeGetJson(fullStorageKey());
+      if (parsed && Array.isArray(parsed.items)) {
         fullItems = parsed.items;
-        document.getElementById('fullPeriodSales').value = parsed.periodSales || 129500;
+        document.getElementById('fullPeriodSales').value = parsed.periodSales ?? DEFAULT_FULL_SALES;
+        startEl.value = isValidIsoDate(parsed.startDate) ? parsed.startDate : shiftLocalIsoDate(endDt, -6);
       } else {
         fullItems = JSON.parse(JSON.stringify(defaultFullItems));
+        document.getElementById('fullPeriodSales').value = DEFAULT_FULL_SALES;
+        startEl.value = shiftLocalIsoDate(endDt, -6);
       }
+      validateFullDateRange();
       renderFullTable();
     }
 
@@ -781,28 +1098,30 @@
 
       fullItems.forEach((item, idx) => {
         if (filter !== 'ALL' && item.category !== filter) return;
-        const usage = Math.max(0, item.begin + item.invoice - item.end);
+        const rawDiff = item.begin + item.invoice - item.end;
+        const usage = Math.max(0, rawDiff);
         const usageCost = usage * item.cost;
 
         const catOptions = FULL_CATEGORIES.map(c =>
-          `<option value="${c}" ${item.category === c ? 'selected' : ''}>${c}</option>`
+          `<option value="${escapeHtml(c)}" ${item.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`
         ).join('');
         const unitOptions = FULL_UNITS.map(u =>
-          `<option value="${u}" ${item.unit === u ? 'selected' : ''}>${u}</option>`
+          `<option value="${escapeHtml(u)}" ${item.unit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`
         ).join('');
 
         const tr = document.createElement('tr');
+        tr.dataset.rowIdx = String(idx);
         tr.innerHTML = `
-          <td><select onchange="updateFullField(${idx}, 'category', this.value)">${catOptions}</select></td>
-          <td><input type="text" value="${item.name}" onchange="updateFullField(${idx}, 'name', this.value)" /></td>
-          <td><select onchange="updateFullField(${idx}, 'unit', this.value)">${unitOptions}</select></td>
-          <td><input type="number" step="0.05" value="${item.cost}" onchange="updateFullField(${idx}, 'cost', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.begin}" onchange="updateFullField(${idx}, 'begin', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.invoice}" onchange="updateFullField(${idx}, 'invoice', this.value)" /></td>
-          <td><input type="number" step="0.5" value="${item.end}" onchange="updateFullField(${idx}, 'end', this.value)" /></td>
-          <td>${usage.toFixed(1)} ${item.unit}</td>
-          <td><strong>$${usageCost.toFixed(2)}</strong></td>
-          <td><button class="danger" style="padding:4px 8px;" onclick="removeFullItem(${idx})">✕</button></td>
+          <td><select onchange="updateFullField(${idx}, 'category', this.value, this)">${catOptions}</select></td>
+          <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateFullField(${idx}, 'name', this.value, this)" /></td>
+          <td><select onchange="updateFullField(${idx}, 'unit', this.value, this)">${unitOptions}</select></td>
+          <td><input type="number" min="0" step="0.05" inputmode="decimal" value="${item.cost}" onchange="updateFullField(${idx}, 'cost', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.begin}" onchange="updateFullField(${idx}, 'begin', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.invoice}" onchange="updateFullField(${idx}, 'invoice', this.value, this)" /></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.end}" onchange="updateFullField(${idx}, 'end', this.value, this)" /></td>
+          <td data-cell="usage">${usage.toFixed(1)} ${escapeHtml(item.unit)}${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}</td>
+          <td data-cell="cost"><strong>$${usageCost.toFixed(2)}</strong></td>
+          <td><button class="danger" style="padding:4px 8px;" aria-label="Remove item" onclick="removeFullItem(${idx})">✕</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -810,18 +1129,47 @@
       recalcFull();
     }
 
-    function updateFullField(idx, field, val) {
-      fullItems[idx][field] = (field === 'name' || field === 'category' || field === 'unit')
-        ? val
-        : (parseFloat(val) || 0);
+    function updateFullRowCells(idx) {
+      const tr = document.querySelector(`#fullTableBody tr[data-row-idx="${idx}"]`);
+      const item = fullItems[idx];
+      if (!tr || !item) return;
+      const rawDiff = item.begin + item.invoice - item.end;
+      const usage = Math.max(0, rawDiff);
+      const usageCost = usage * item.cost;
+      const usageCell = tr.querySelector('[data-cell="usage"]');
+      const costCell = tr.querySelector('[data-cell="cost"]');
+      if (usageCell) {
+        usageCell.innerHTML = `${usage.toFixed(1)} ${escapeHtml(item.unit)}${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}`;
+      }
+      if (costCell) {
+        costCell.innerHTML = `<strong>$${usageCost.toFixed(2)}</strong>`;
+      }
+    }
+
+    function updateFullField(idx, field, val, inputEl) {
+      if (!fullItems[idx]) return;
+      if (field === 'name' || field === 'category' || field === 'unit') {
+        fullItems[idx][field] = val;
+      } else {
+        const cleaned = nonNeg(val, 0);
+        fullItems[idx][field] = cleaned;
+        if (inputEl && String(cleaned) !== String(val).trim() && val !== '') inputEl.value = cleaned;
+      }
       saveFullInventory(true);
-      renderFullTable();
+      const filter = document.getElementById('fullCategoryFilter').value;
+      if (field === 'category' && filter !== 'ALL') {
+        renderFullTable();
+      } else {
+        updateFullRowCells(idx);
+        recalcFull();
+      }
     }
 
     function addFullItem() {
+      const filter = document.getElementById('fullCategoryFilter').value;
       fullItems.push({
-        id: Date.now(),
-        category: "Dry Goods / Pantry",
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        category: filter === 'ALL' ? "Dry Goods / Pantry" : filter,
         name: "New Item",
         unit: "case",
         cost: 0,
@@ -840,13 +1188,15 @@
     }
 
     function recalcFull() {
-      const sales = parseFloat(document.getElementById('fullPeriodSales').value) || 0;
+      const salesEl = document.getElementById('fullPeriodSales');
+      if (parseFloat(salesEl.value) < 0) salesEl.value = 0;
+      const sales = nonNeg(salesEl.value, 0);
       let totalUsage = 0;
       let endingVal = 0;
       fullItems.forEach(i => {
-        const u = Math.max(0, i.begin + i.invoice - i.end);
-        totalUsage += u * i.cost;
-        endingVal += i.end * i.cost;
+        const u = Math.max(0, nonNeg(i.begin, 0) + nonNeg(i.invoice, 0) - nonNeg(i.end, 0));
+        totalUsage += u * nonNeg(i.cost, 0);
+        endingVal += nonNeg(i.end, 0) * nonNeg(i.cost, 0);
       });
       const pct = sales > 0 ? (totalUsage / sales) * 100 : 0;
       const variance = pct - FULL_TARGET_PCT;
@@ -864,46 +1214,53 @@
     }
 
     function saveFullInventory(silent = false) {
-      localStorage.setItem(fullStorageKey(), JSON.stringify({
+      const endDt = ensureFullEndDate();
+      const ok = safeSetJson(fullStorageKey(document.getElementById('locationSelect').value, endDt), {
         startDate: document.getElementById('fullStartDate').value,
-        endDate: document.getElementById('fullEndDate').value,
-        periodSales: parseFloat(document.getElementById('fullPeriodSales').value) || 0,
+        endDate: endDt,
+        periodSales: nonNeg(document.getElementById('fullPeriodSales').value, 0),
         items: fullItems
-      }));
-      if (!silent) alert(`Saved full inventory for ${document.getElementById('locationSelect').value} (period ending ${document.getElementById('fullEndDate').value}).`);
+      });
+      if (!silent) {
+        alert(ok
+          ? `Saved full inventory for ${document.getElementById('locationSelect').value} (period ending ${endDt}).`
+          : 'Unable to save to browser storage (storage full or blocked).');
+      }
     }
 
     function pullFullPrevEnding() {
       const loc = document.getElementById('locationSelect').value;
-      const currEnd = document.getElementById('fullEndDate').value;
+      const currEnd = ensureFullEndDate();
       const prefix = `churrasco_full_inv_${loc}_`;
       const prevKeys = Object.keys(localStorage)
-        .filter(k => k.startsWith(prefix) && k.replace(prefix, '') < currEnd)
+        .filter(k => {
+          if (!k.startsWith(prefix)) return false;
+          const suffix = k.slice(prefix.length);
+          return isValidIsoDate(suffix) && suffix < currEnd;
+        })
         .sort()
         .reverse();
 
       if (!prevKeys.length) return alert('No earlier full inventory found for ' + loc + '.');
-      const prevItems = JSON.parse(localStorage.getItem(prevKeys[0])).items;
+      const prevData = safeGetJson(prevKeys[0]);
+      if (!prevData || !Array.isArray(prevData.items)) return alert('Previous full inventory record could not be read.');
       let pulled = 0;
       fullItems.forEach(item => {
-        const match = prevItems.find(p => p.name.toLowerCase() === item.name.toLowerCase());
-        if (match) { item.begin = match.end; pulled++; }
+        const match = prevData.items.find(p => (p.name || '').trim().toLowerCase() === (item.name || '').trim().toLowerCase());
+        if (match) { item.begin = nonNeg(match.end, 0); pulled++; }
       });
       saveFullInventory(true);
       renderFullTable();
-      alert(`Pulled ${pulled} ending count(s) from ${prevKeys[0].replace(prefix, '')}.`);
+      alert(`Pulled ${pulled} ending count(s) from ${prevKeys[0].slice(prefix.length)}.`);
     }
 
     function exportFullCsv() {
       let csv = 'Category,Item,Unit,UnitCost,BeginQty,Purchases,EndQty,UsageQty,UsageCost\n';
       fullItems.forEach(i => {
         const u = Math.max(0, i.begin + i.invoice - i.end);
-        csv += `"${i.category}","${i.name}",${i.unit},${i.cost},${i.begin},${i.invoice},${i.end},${u.toFixed(1)},${(u * i.cost).toFixed(2)}\n`;
+        csv += `${csvCell(i.category)},${csvCell(i.name)},${csvCell(i.unit)},${i.cost},${i.begin},${i.invoice},${i.end},${u.toFixed(1)},${(u * i.cost).toFixed(2)}\n`;
       });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `full-food-inventory-${document.getElementById('fullEndDate').value}.csv`;
-      a.click();
+      downloadCsv(`full-food-inventory-${ensureFullEndDate()}.csv`, csv);
     }
 
     // =========================================================
@@ -921,21 +1278,22 @@
 
     let ogItems = [];
 
-    function ogStorageKey() {
-      const loc = document.getElementById('locationSelect').value;
+    function ogStorageKey(loc = document.getElementById('locationSelect').value) {
       return `churrasco_order_guide_${loc}`;
     }
 
     function loadOrderGuide() {
-      const saved = localStorage.getItem(ogStorageKey());
-      if (saved) {
-        const p = JSON.parse(saved);
-        ogItems = p.items || [];
-        document.getElementById('ogProjectedSales').value = p.projectedSales ?? 129500;
-        document.getElementById('ogSalesDays').value = p.salesDays ?? 7;
-        document.getElementById('ogBufferPct').value = p.bufferPct ?? 10;
+      const p = safeGetJson(ogStorageKey());
+      if (p && Array.isArray(p.items)) {
+        ogItems = p.items;
+        document.getElementById('ogProjectedSales').value = p.projectedSales ?? DEFAULT_OG_SALES;
+        document.getElementById('ogSalesDays').value = p.salesDays ?? DEFAULT_OG_DAYS;
+        document.getElementById('ogBufferPct').value = p.bufferPct ?? DEFAULT_OG_BUFFER;
       } else {
         ogItems = JSON.parse(JSON.stringify(defaultOrderGuideItems));
+        document.getElementById('ogProjectedSales').value = DEFAULT_OG_SALES;
+        document.getElementById('ogSalesDays').value = DEFAULT_OG_DAYS;
+        document.getElementById('ogBufferPct').value = DEFAULT_OG_BUFFER;
       }
       refreshVendorFilter();
       renderOrderGuide();
@@ -946,18 +1304,55 @@
       const current = sel.value || 'ALL';
       const vendors = [...new Set(ogItems.map(i => i.vendor))].sort();
       sel.innerHTML = `<option value="ALL">All Vendors (${vendors.length})</option>` +
-        vendors.map(v => `<option value="${v}">${v}</option>`).join('');
+        vendors.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
       if (vendors.includes(current) || current === 'ALL') sel.value = current;
+
+      const dl = document.getElementById('ogVendorDatalist');
+      if (dl) {
+        dl.innerHTML = vendors.map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+      }
     }
 
     function calcOrderRow(item) {
-      const projSales = parseFloat(document.getElementById('ogProjectedSales').value) || 0;
-      const salesDays = Math.max(1, parseFloat(document.getElementById('ogSalesDays').value) || 7);
-      const buffer = 1 + ((parseFloat(document.getElementById('ogBufferPct').value) || 0) / 100);
+      const projSales = nonNeg(document.getElementById('ogProjectedSales').value, 0);
+      const salesDays = clampNum(document.getElementById('ogSalesDays').value, 1, 365, DEFAULT_OG_DAYS);
+      const bufferPct = clampNum(document.getElementById('ogBufferPct').value, 0, 200, 0);
+      const buffer = 1 + (bufferPct / 100);
       const dailySales = projSales / salesDays;
-      const par = (dailySales / 1000) * item.histUsagePer1k * item.freqDays * buffer;
-      const orderQty = Math.max(0, Math.ceil(par - item.onHand));
-      return { par, orderQty, estCost: orderQty * item.cost };
+      const par = (dailySales / 1000) * nonNeg(item.histUsagePer1k, 0) * Math.max(0.5, nonNeg(item.freqDays, 7)) * buffer;
+      const orderQty = Math.max(0, Math.ceil(par - nonNeg(item.onHand, 0)));
+      return { par, orderQty, estCost: orderQty * nonNeg(item.cost, 0) };
+    }
+
+    function handleOrderParamInput() {
+      saveOrderGuide(true);
+      updateAllOrderGuideCalculations();
+    }
+
+    function updateAllOrderGuideCalculations() {
+      let grandTotal = 0;
+      const vendorTotals = {};
+      ogItems.forEach((item, idx) => {
+        const tr = document.querySelector(`#ogVendorTables tr[data-og-idx="${idx}"]`);
+        if (!tr) return;
+        const { par, orderQty, estCost } = calcOrderRow(item);
+        vendorTotals[item.vendor] = (vendorTotals[item.vendor] || 0) + estCost;
+        grandTotal += estCost;
+        const parCell = tr.querySelector('[data-cell="par"]');
+        const qtyCell = tr.querySelector('[data-cell="orderQty"]');
+        const costCell = tr.querySelector('[data-cell="estCost"]');
+        if (parCell) parCell.innerHTML = `<strong>${par.toFixed(1)}</strong> ${escapeHtml(item.unit)}`;
+        if (qtyCell) qtyCell.innerHTML = `<strong class="${orderQty > 0 ? 'good' : ''}">${orderQty} ${escapeHtml(item.unit)}</strong>`;
+        if (costCell) costCell.textContent = `$${estCost.toFixed(2)}`;
+      });
+
+      document.querySelectorAll('#ogVendorTables [data-vendor-total]').forEach(el => {
+        const v = el.dataset.vendorTotal;
+        el.textContent = `$${(vendorTotals[v] || 0).toFixed(2)}`;
+      });
+
+      document.getElementById('ogKpiTotalCost').textContent =
+        '$' + grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function renderOrderGuide() {
@@ -981,17 +1376,18 @@
           const { par, orderQty, estCost } = calcOrderRow(item);
           vendorTotal += estCost;
           grandTotal += estCost;
+          const unitOpts = FULL_UNITS.includes(item.unit) ? FULL_UNITS : [...FULL_UNITS, item.unit];
           return `
-            <tr>
-              <td><input type="text" value="${item.name}" onchange="updateOgField(${idx}, 'name', this.value)" /></td>
-              <td>${item.unit}</td>
-              <td><input type="number" step="0.05" value="${item.cost}" onchange="updateOgField(${idx}, 'cost', this.value)" /></td>
-              <td><input type="number" step="0.01" value="${item.histUsagePer1k}" title="Historical usage per $1,000 in sales" onchange="updateOgField(${idx}, 'histUsagePer1k', this.value)" /></td>
-              <td><strong>${par.toFixed(1)}</strong> ${item.unit}</td>
-              <td><input type="number" step="0.5" value="${item.onHand}" onchange="updateOgField(${idx}, 'onHand', this.value)" /></td>
-              <td><strong class="${orderQty > 0 ? 'good' : ''}">${orderQty} ${item.unit}</strong></td>
-              <td>$${estCost.toFixed(2)}</td>
-              <td><button class="danger" style="padding:4px 8px;" onclick="removeOgItem(${idx})">✕</button></td>
+            <tr data-og-idx="${idx}">
+              <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateOgField(${idx}, 'name', this.value, this)" /></td>
+              <td><select onchange="updateOgField(${idx}, 'unit', this.value, this)">${unitOpts.map(u => `<option value="${escapeHtml(u)}" ${item.unit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}</select></td>
+              <td><input type="number" min="0" step="0.05" inputmode="decimal" value="${item.cost}" onchange="updateOgField(${idx}, 'cost', this.value, this)" /></td>
+              <td><input type="number" min="0" step="0.01" inputmode="decimal" value="${item.histUsagePer1k}" title="Historical usage per $1,000 in sales" onchange="updateOgField(${idx}, 'histUsagePer1k', this.value, this)" /></td>
+              <td data-cell="par"><strong>${par.toFixed(1)}</strong> ${escapeHtml(item.unit)}</td>
+              <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.onHand}" onchange="updateOgField(${idx}, 'onHand', this.value, this)" /></td>
+              <td data-cell="orderQty"><strong class="${orderQty > 0 ? 'good' : ''}">${orderQty} ${escapeHtml(item.unit)}</strong></td>
+              <td data-cell="estCost">$${estCost.toFixed(2)}</td>
+              <td><button class="danger" style="padding:4px 8px;" aria-label="Remove order item" onclick="removeOgItem(${idx})">✕</button></td>
             </tr>
           `;
         }).join('');
@@ -1001,14 +1397,17 @@
         section.innerHTML = `
           <div class="card-head" style="background:#0f172a;padding:10px 12px;border-radius:8px;border:1px solid var(--border);">
             <div>
-              <strong>${vendor}</strong>
-              <span class="small" style="margin-left:10px;">Est. Vendor Order: <strong>$${vendorTotal.toFixed(2)}</strong></span>
+              <strong>${escapeHtml(vendor)}</strong>
+              <span class="small" style="margin-left:10px;">Est. Vendor Order: <strong data-vendor-total="${escapeHtml(vendor)}">$${vendorTotal.toFixed(2)}</strong></span>
             </div>
-            <div class="controls">
-              <label class="small" style="margin:0;">Order Every</label>
-              <input type="number" step="0.5" min="1" max="30" value="${freqDays}" style="width:70px;"
-                     onchange="updateVendorFreq('${vendor.replace(/'/g, "\\'")}', this.value)" />
-              <span class="small" style="margin:0;">days</span>
+            <div class="controls" style="width:auto;">
+              <div class="inline-group vendor-freq-group">
+                <span class="small" style="margin:0;">Order Every</span>
+                <input type="number" class="freq-input" step="0.5" min="0.5" max="30" inputmode="decimal" value="${freqDays}"
+                       data-vendor="${escapeHtml(vendor)}"
+                       onchange="updateVendorFreqFromEl(this)" />
+                <span class="small" style="margin:0;">days</span>
+              </div>
             </div>
           </div>
           <div class="table-wrap">
@@ -1037,39 +1436,68 @@
         '$' + grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function updateOgField(idx, field, val) {
-      ogItems[idx][field] = (field === 'name' || field === 'vendor' || field === 'unit')
-        ? val
-        : (parseFloat(val) || 0);
+    function updateOgField(idx, field, val, inputEl) {
+      if (!ogItems[idx]) return;
+      if (field === 'name' || field === 'vendor' || field === 'unit') {
+        ogItems[idx][field] = val;
+      } else {
+        const cleaned = nonNeg(val, 0);
+        ogItems[idx][field] = cleaned;
+        if (inputEl && String(cleaned) !== String(val).trim() && val !== '') inputEl.value = cleaned;
+      }
       saveOrderGuide(true);
-      renderOrderGuide();
+      updateAllOrderGuideCalculations();
     }
 
-    function updateVendorFreq(vendorName, daysVal) {
-      const days = Math.max(1, parseFloat(daysVal) || 7);
+    function updateVendorFreqFromEl(el) {
+      const vendorName = el.dataset.vendor;
+      const days = clampNum(el.value, 0.5, 30, 7);
+      el.value = days;
       ogItems.forEach(i => { if (i.vendor === vendorName) i.freqDays = days; });
       saveOrderGuide(true);
-      renderOrderGuide();
+      updateAllOrderGuideCalculations();
     }
 
-    function addOrderGuideItem() {
-      const vendor = prompt('Vendor name (existing or new):', 'Prime Meats Supply');
-      if (!vendor) return;
-      const name = prompt('Item name:', 'New Item');
-      if (!name) return;
-      const unit = prompt('Unit (lb, case, gal, each):', 'case') || 'case';
+    function toggleOgAddForm(forceState) {
+      const form = document.getElementById('ogAddForm');
+      const show = typeof forceState === 'boolean' ? forceState : form.style.display !== 'block';
+      form.style.display = show ? 'block' : 'none';
+      if (show) {
+        const filter = document.getElementById('ogVendorFilter').value;
+        document.getElementById('ogNewVendor').value = (filter && filter !== 'ALL') ? filter : (ogItems[0]?.vendor || 'Prime Meats Supply');
+        document.getElementById('ogNewName').value = '';
+        document.getElementById('ogNewCost').value = '0';
+        document.getElementById('ogNewHist').value = '0.10';
+        document.getElementById('ogNewName').focus();
+      }
+    }
+
+    function submitOgAddForm() {
+      const vendor = (document.getElementById('ogNewVendor').value || '').trim();
+      const name = (document.getElementById('ogNewName').value || '').trim();
+      const unit = (document.getElementById('ogNewUnit').value || 'case').trim();
+      const cost = nonNeg(document.getElementById('ogNewCost').value, 0);
+      const histUsagePer1k = nonNeg(document.getElementById('ogNewHist').value, 0.1);
+      if (!vendor) return alert('Please enter a vendor name.');
+      if (!name) return alert('Please enter an item name.');
+
+      const existingVendor = ogItems.find(i => i.vendor.toLowerCase() === vendor.toLowerCase());
+      const resolvedVendor = existingVendor ? existingVendor.vendor : vendor;
+      const freqDays = existingVendor ? existingVendor.freqDays : 7;
+
       ogItems.push({
-        id: Date.now(),
-        vendor: vendor.trim(),
-        freqDays: 7,
-        name: name.trim(),
-        unit: unit.trim(),
-        cost: 0,
-        histUsagePer1k: 0.1,
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        vendor: resolvedVendor,
+        freqDays,
+        name,
+        unit,
+        cost,
+        histUsagePer1k,
         onHand: 0
       });
       saveOrderGuide(true);
       refreshVendorFilter();
+      toggleOgAddForm(false);
       renderOrderGuide();
     }
 
@@ -1080,26 +1508,46 @@
       renderOrderGuide();
     }
 
+    function getLatestFullItemsForLocation(loc) {
+      const prefix = `churrasco_full_inv_${loc}_`;
+      const keys = Object.keys(localStorage)
+        .filter(k => k.startsWith(prefix) && isValidIsoDate(k.slice(prefix.length)))
+        .sort()
+        .reverse();
+      if (keys.length) {
+        const latest = safeGetJson(keys[0]);
+        if (latest && Array.isArray(latest.items)) return latest.items;
+      }
+      return defaultFullItems;
+    }
+
     function syncOnHandFromCounts() {
+      const loc = document.getElementById('locationSelect').value;
+      const latestFull = getLatestFullItemsForLocation(loc);
+      const pool = [...(items || []), ...latestFull];
       let synced = 0;
-      const pool = [...(items || []), ...(fullItems || [])];
       ogItems.forEach(og => {
-        const match = pool.find(p => p.name.toLowerCase() === og.name.toLowerCase());
-        if (match) { og.onHand = match.end; synced++; }
+        const targetName = (og.name || '').trim().toLowerCase();
+        const match = pool.find(p => (p.name || '').trim().toLowerCase() === targetName);
+        if (match) { og.onHand = nonNeg(match.end, 0); synced++; }
       });
       saveOrderGuide(true);
       renderOrderGuide();
-      alert(`Synced On-Hand quantities for ${synced} item(s) from your current counts.`);
+      alert(`Synced On-Hand quantities for ${synced} item(s) for ${loc} from your current counts.`);
     }
 
     function saveOrderGuide(silent = false) {
-      localStorage.setItem(ogStorageKey(), JSON.stringify({
-        projectedSales: parseFloat(document.getElementById('ogProjectedSales').value) || 0,
-        salesDays: parseFloat(document.getElementById('ogSalesDays').value) || 7,
-        bufferPct: parseFloat(document.getElementById('ogBufferPct').value) || 0,
+      const ok = safeSetJson(ogStorageKey(), {
+        projectedSales: nonNeg(document.getElementById('ogProjectedSales').value, 0),
+        salesDays: clampNum(document.getElementById('ogSalesDays').value, 1, 365, DEFAULT_OG_DAYS),
+        bufferPct: clampNum(document.getElementById('ogBufferPct').value, 0, 200, 0),
         items: ogItems
-      }));
-      if (!silent) alert(`Saved Order Guide for ${document.getElementById('locationSelect').value}.`);
+      });
+      if (!silent) {
+        alert(ok
+          ? `Saved Order Guide for ${document.getElementById('locationSelect').value}.`
+          : 'Unable to save to browser storage (storage full or blocked).');
+      }
     }
 
     function exportOrderGuideCsv() {
@@ -1109,12 +1557,9 @@
         .filter(i => filter === 'ALL' || i.vendor === filter)
         .forEach(i => {
           const { par, orderQty, estCost } = calcOrderRow(i);
-          csv += `"${i.vendor}",${i.freqDays},"${i.name}",${i.unit},${i.cost},${i.histUsagePer1k},${par.toFixed(1)},${i.onHand},${orderQty},${estCost.toFixed(2)}\n`;
+          csv += `${csvCell(i.vendor)},${i.freqDays},${csvCell(i.name)},${csvCell(i.unit)},${i.cost},${i.histUsagePer1k},${par.toFixed(1)},${i.onHand},${orderQty},${estCost.toFixed(2)}\n`;
         });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `order-guide-${filter === 'ALL' ? 'all-vendors' : filter.toLowerCase().replace(/\s+/g, '-')}.csv`;
-      a.click();
+      downloadCsv(`order-guide-${filter === 'ALL' ? 'all-vendors' : filter.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, csv);
     }
 
     // =========================================================
@@ -1123,32 +1568,45 @@
     const DEMO_ACCESS_KEY = 'PICANHA2026';
     const AUTH_FLAG = 'churrasco_demo_unlocked_v6';
 
+    function setGateState(unlocked) {
+      const gate = document.getElementById('demoKeyGate');
+      const app = document.getElementById('appContainer');
+      gate.style.display = unlocked ? 'none' : 'flex';
+      if (app) app.inert = !unlocked;
+      if (!unlocked) {
+        const inp = document.getElementById('demoKeyInput');
+        if (inp) setTimeout(() => inp.focus(), 0);
+      }
+    }
+
     function checkDemoKey() {
       const params = new URLSearchParams(window.location.search);
       const urlKey = (params.get('key') || '').trim().toUpperCase();
       if (urlKey === DEMO_ACCESS_KEY) {
         sessionStorage.setItem(AUTH_FLAG, '1');
+        params.delete('key');
+        const cleanQuery = params.toString();
+        const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
+        try { window.history.replaceState({}, '', cleanUrl); } catch (_) {}
       }
-      if (sessionStorage.getItem(AUTH_FLAG) === '1') {
-        document.getElementById('demoKeyGate').style.display = 'none';
-      }
+      setGateState(sessionStorage.getItem(AUTH_FLAG) === '1');
     }
 
     function unlockDemo() {
       const val = (document.getElementById('demoKeyInput').value || '').trim().toUpperCase();
       if (val === DEMO_ACCESS_KEY) {
         sessionStorage.setItem(AUTH_FLAG, '1');
-        document.getElementById('demoKeyGate').style.display = 'none';
         document.getElementById('demoKeyError').textContent = '';
+        setGateState(true);
       } else {
-        document.getElementById('demoKeyError').textContent = 'Invalid key. Please check with Jake for the current demo key.';
+        document.getElementById('demoKeyError').textContent = 'Invalid access key. Please check your demo key and try again.';
       }
     }
 
     function lockDemo() {
       sessionStorage.removeItem(AUTH_FLAG);
       document.getElementById('demoKeyInput').value = '';
-      document.getElementById('demoKeyGate').style.display = 'flex';
+      setGateState(false);
     }
 
     let deferredInstallPrompt = null;

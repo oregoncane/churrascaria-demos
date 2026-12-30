@@ -1,8 +1,9 @@
 {
-  "name": "Churrascaria Food Cost Tracker",
+  "name": "Churrascaria Food Cost & Inventory (v8)",
   "short_name": "Food Cost",
-  "description": "10-minute nightly protein count, invoice preview, yield % and multi-location rollup.",
+  "description": "Nightly prime cut counts, full food inventory, and sales-driven vendor order guide.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
