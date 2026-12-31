@@ -66,6 +66,20 @@
     textarea { width: 100%; height: 72px; margin-top: 8px; background: #0f172a; font-family: monospace; font-size: 0.79rem; }
     .preview-box { margin-top: 10px; padding: 10px 12px; border: 1px solid #3b82f6; background: rgba(59,130,246,0.1); border-radius: 8px; display: none; font-size: 0.84rem; }
     .preview-box ul { margin: 6px 0 10px; padding-left: 18px; }
+    .imps-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.68rem; font-weight: 600; background: rgba(59,130,246,0.18); color: #93c5fd; margin-left: 5px; vertical-align: middle; font-family: monospace; }
+    .match-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem; background: rgba(34,197,94,0.16); color: #86efac; margin-left: 6px; }
+    .unmatched-section { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.25); }
+    .unmatched-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 8px; background: rgba(15,23,42,0.75); border: 1px solid var(--border); border-radius: 6px; }
+    .unmatched-row .u-text { flex: 1 1 180px; font-size: 0.8rem; color: #fde68a; }
+    .unmatched-row select { padding: 4px 6px; font-size: 0.8rem; min-width: 140px; }
+    .unmatched-row button { padding: 4px 9px; font-size: 0.78rem; }
+    .alias-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .alias-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 0.74rem; background: #0f172a; border: 1px solid var(--border); color: var(--muted); }
+    .alias-chip button { background: transparent; border: none; color: #fca5a5; padding: 0 2px; cursor: pointer; font-size: 0.78rem; }
+    .pos-toggle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .pos-toggle-row select { padding: 5px 8px; font-size: 0.8rem; }
+    .readonly-num { color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    .trim-loss-cell { color: var(--amber); font-variant-numeric: tabular-nums; }
     .rollup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
     .rollup-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
     .rollup-card .loc-name { font-weight: 700; margin-bottom: 6px; }
@@ -199,19 +213,24 @@
 
         <div class="kpis" style="margin-top: 14px; margin-bottom: 0;">
           <div class="kpi">
-            <div class="label">Daily Food Sales ($)</div>
-            <div class="val"><input type="number" id="dailySales" class="kpi-input" value="18500" min="0" step="100" inputmode="decimal" oninput="saveAndRecalc()" /></div>
+            <div class="label" id="dailySalesLabel">Daily Food Sales ($)</div>
+            <div class="val"><input type="number" id="dailySales" class="kpi-input" value="18500" min="0" step="100" inputmode="decimal" oninput="handleManualSalesInput()" /></div>
+            <div class="small" id="salesBasisHint" style="margin-top:4px;">Manual Food Sales</div>
           </div>
           <div class="kpi">
-            <div class="label">Actual Meat Usage (Yield-Adj.)</div>
+            <div class="label">Actual Meat COGS (AP)</div>
             <div class="val" id="kpiUsageCost">$0.00</div>
           </div>
           <div class="kpi">
-            <div class="label">Waste / Staff Meal Cost</div>
+            <div class="label">Implied Trim Loss ($)</div>
+            <div class="val warn" id="kpiTrimLoss">$0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Waste / Staff Meal (EP)</div>
             <div class="val" id="kpiWasteCost">$0.00</div>
           </div>
           <div class="kpi">
-            <div class="label">Nightly Food Cost %</div>
+            <div class="label">Nightly Meat Cost %</div>
             <div class="val" id="kpiFoodPct">0.0%</div>
           </div>
           <div class="kpi">
@@ -223,7 +242,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2>10-Minute High-Cost Protein Count <span class="badge">Prime Cuts + Yield %</span></h2>
+          <h2>10-Minute High-Cost Protein Count <span class="badge">AP-to-EP Trim Yield</span></h2>
           <button class="secondary" onclick="addProtein()">+ Add Custom Cut</button>
         </div>
         <div class="table-wrap">
@@ -231,13 +250,16 @@
             <thead>
               <tr>
                 <th>Protein / Item</th>
-                <th>Cost ($/lb)</th>
+                <th>AP Cost ($/lb)</th>
                 <th>Yield %</th>
+                <th>EP Cost ($/lb)</th>
                 <th>Begin (lb)</th>
                 <th>Invoices (lb)</th>
                 <th>End (lb)</th>
                 <th>Waste/Staff (lb)</th>
-                <th>Adj. Usage (lb)</th>
+                <th>AP Usage (lb)</th>
+                <th>Usable EP (lb)</th>
+                <th>Trim Loss ($)</th>
                 <th>Usage Cost ($)</th>
                 <th></th>
               </tr>
@@ -245,31 +267,45 @@
             <tbody id="countTableBody"></tbody>
           </table>
         </div>
-        <div class="small">Formula: <code>Usage = Begin + Invoices - End</code>. When Yield % is below 100%, effective usable cost adjusts as <code>Cost ÷ (Yield % / 100)</code> so trim loss is captured accurately.</div>
+        <div class="small">
+          Formulas: <code>AP Usage = Begin + Invoices - End</code> &bull;
+          <code>Usage Cost (AP COGS) = AP Usage &times; AP Cost</code> &bull;
+          <code>EP Cost = AP Cost &divide; (Yield % / 100)</code> &bull;
+          <code>Usable EP = AP Usage &times; (Yield % / 100)</code> &bull;
+          <code>Trim Loss ($) = (AP Usage - Usable EP) &times; AP Cost</code>.
+        </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h2>Invoice Reader (Preview &amp; Confirm)</h2>
-          <p class="sub">Upload a vendor CSV/TXT invoice or paste lines below. Nothing is applied until you review and confirm the matched items.</p>
+          <h2>Invoice Reader (IMPS / Alias Preview &amp; Confirm)</h2>
+          <p class="sub">Upload a header-aware vendor CSV/TXT invoice or paste lines (including IMPS/NAMP codes like <code>184D</code>, <code>112A</code>, <code>189A</code>, <code>185A</code>, <code>185B</code>, <code>204</code>). Confirm applies weighted-average AP cost.</p>
           <div class="file-row">
             <input type="file" id="invoiceFile" accept=".csv,.txt,.pdf,.png,.jpg" />
             <button class="secondary" onclick="parseInvoiceFile()">Preview Invoice</button>
             <button class="secondary" onclick="downloadSampleInvoiceCsv()">Sample CSV</button>
           </div>
-          <textarea id="invoicePaste" placeholder="Or paste invoice lines, e.g.:&#10;Picanha, 45, 10.10&#10;Ribeye 30 lb @ $12.60"></textarea>
+          <textarea id="invoicePaste" placeholder="Or paste invoice lines, e.g.:&#10;184D TOP SIRLOIN CAP 45 lb @ $10.10&#10;112A,BEEF RIBEYE LIP-ON,30,12.60"></textarea>
           <button class="secondary" style="margin-top:6px;" onclick="parsePastedInvoice()">Preview Pasted Lines</button>
           <div id="invoicePreview" class="preview-box"></div>
+          <div id="savedAliasesBox" class="small" style="margin-top:10px;"></div>
           <ul id="invoiceLog" class="small" style="padding-left:18px; margin-top:10px;"></ul>
         </div>
 
         <div class="card">
           <h2>POS Historical Sales &amp; Product Mix CSV</h2>
-          <p class="sub">Upload a POS CSV with sales and category columns. Detected column mapping is shown automatically.</p>
+          <p class="sub">Upload a POS CSV with sales and category columns. Food Sales are separated from Bar/Beverage Sales so Nightly Meat Cost % uses Food Sales by default.</p>
           <div class="file-row">
             <input type="file" id="posFile" accept=".csv" />
             <button class="secondary" onclick="parsePosCsv()">Import POS CSV</button>
             <button class="secondary" onclick="downloadSamplePosCsv()">Sample CSV</button>
+          </div>
+          <div class="pos-toggle-row" id="posBasisControls" style="display:none;">
+            <label class="small" for="salesBasisSelect" style="margin:0;">Nightly Cost % Denominator:</label>
+            <select id="salesBasisSelect" onchange="handleSalesBasisChange()">
+              <option value="food">Food Sales Only (Recommended)</option>
+              <option value="total">Total POS Sales (Food + Bar/Bev)</option>
+            </select>
           </div>
           <div id="posSummary" class="small" style="margin-top:12px;">
             No POS CSV imported yet. Showing current Daily Food Sales.
@@ -460,11 +496,15 @@
               </select>
             </div>
             <div>
-              <label for="ogNewCost">Unit Cost ($)</label>
+              <label for="ogNewCost">AP Unit Cost ($)</label>
               <input type="number" id="ogNewCost" value="0" min="0" step="0.05" inputmode="decimal" />
             </div>
             <div>
-              <label for="ogNewHist">Hist. Usage / $1k</label>
+              <label for="ogNewYield">Yield %</label>
+              <input type="number" id="ogNewYield" value="100" min="1" max="100" step="1" inputmode="numeric" />
+            </div>
+            <div>
+              <label for="ogNewHist">EP Usage / $1k</label>
               <input type="number" id="ogNewHist" value="0.10" min="0" step="0.01" inputmode="decimal" />
             </div>
           </div>
@@ -476,8 +516,10 @@
 
         <div id="ogVendorTables"></div>
         <div class="small">
-          Formula: <code>Auto Par = (Projected Daily Sales ÷ 1,000) × Hist. Usage per $1k Sales × Order Frequency Days × (1 + Safety Buffer %)</code>.
-          <code>Order Qty = max(0, ceil(Auto Par - On Hand))</code>.
+          Formulas: <code>EP Par = (Projected Daily Sales &divide; 1,000) &times; EP Usage per $1k &times; Order Frequency Days &times; (1 + Safety Buffer %)</code> &bull;
+          <code>AP Par = EP Par &divide; (Yield % / 100)</code> &bull;
+          <code>AP Order Qty = max(0, ceil(AP Par - On Hand AP))</code> &bull;
+          <code>Est. Cost = AP Order Qty &times; AP Unit Cost</code>.
         </div>
       </div>
     </div>
@@ -622,20 +664,90 @@
     }
 
     // =========================================================
-    // TAB 1: NIGHTLY PRIME CUT COUNT LOGIC
+    // TAB 1: NIGHTLY PRIME CUT COUNT LOGIC (AP-to-EP + ALIASES)
     // =========================================================
+    const CUSTOM_ALIAS_KEY = 'churrasco_invoice_aliases_v8';
+
     const defaultItems = [
-      { id: 1, name: "Picanha (Prime)", cost: 9.85, yieldPct: 92, begin: 120, invoice: 0, end: 88, waste: 2.0 },
-      { id: 2, name: "Ribeye (Costela)", cost: 12.40, yieldPct: 88, begin: 95, invoice: 0, end: 74, waste: 1.5 },
-      { id: 3, name: "Filet Mignon", cost: 18.25, yieldPct: 90, begin: 60, invoice: 0, end: 42, waste: 0.5 },
-      { id: 4, name: "Lamb Chops", cost: 14.90, yieldPct: 85, begin: 45, invoice: 0, end: 36, waste: 1.0 },
-      { id: 5, name: "Bottom Sirloin", cost: 7.60, yieldPct: 93, begin: 85, invoice: 0, end: 52, waste: 1.0 },
-      { id: 6, name: "Pork Linguica", cost: 4.10, yieldPct: 98, begin: 70, invoice: 0, end: 48, waste: 0.5 }
+      {
+        id: 1, name: "Picanha (Prime)", cost: 9.85, yieldPct: 92, begin: 120, invoice: 0, end: 88, waste: 2.0,
+        impsCodes: ["184D"],
+        aliases: ["picanha", "top sirloin cap", "sirloin cap", "coulotte", "rump cap", "beef sirloin cap"]
+      },
+      {
+        id: 2, name: "Ribeye (Costela)", cost: 12.40, yieldPct: 88, begin: 95, invoice: 0, end: 74, waste: 1.5,
+        impsCodes: ["112A"],
+        aliases: ["ribeye", "rib eye", "costela", "ribeye lip-on", "ribeye lip on", "beef ribeye roll"]
+      },
+      {
+        id: 3, name: "Filet Mignon", cost: 18.25, yieldPct: 90, begin: 60, invoice: 0, end: 42, waste: 0.5,
+        impsCodes: ["189A"],
+        aliases: ["filet mignon", "filet", "tenderloin", "psmo", "psmo tenderloin", "beef tenderloin"]
+      },
+      {
+        id: 4, name: "Lamb Chops", cost: 14.90, yieldPct: 85, begin: 45, invoice: 0, end: 36, waste: 1.0,
+        impsCodes: ["204"],
+        aliases: ["lamb chops", "rack of lamb", "lamb rack", "frenched lamb rack", "cordeiro", "204c"]
+      },
+      {
+        id: 5, name: "Bottom Sirloin", cost: 7.60, yieldPct: 93, begin: 85, invoice: 0, end: 52, waste: 1.0,
+        impsCodes: ["185A", "185B"],
+        aliases: ["bottom sirloin", "fraldinha", "bavette", "sirloin flap", "flap meat", "ball tip", "bottom sirloin flap", "bottom sirloin ball tip"]
+      },
+      {
+        id: 6, name: "Pork Linguica", cost: 4.10, yieldPct: 98, begin: 70, invoice: 0, end: 48, waste: 0.5,
+        impsCodes: [],
+        aliases: ["pork linguica", "linguica", "linguiça", "brazilian sausage", "linguica sausage"]
+      }
     ];
 
     document.getElementById('countDate').value = getLocalIsoDate();
     let items = [];
     let pendingInvoiceMatches = [];
+    let pendingInvoiceUnmatched = [];
+    let pendingInvoiceSource = 'Invoice';
+    let posSalesState = { foodSales: null, barSales: null, totalSales: null, basis: 'food', summaryHtml: '' };
+
+    function normalizeToken(str) {
+      return String(str ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeCode(str) {
+      return String(str ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function loadCustomAliases() {
+      const saved = safeGetJson(CUSTOM_ALIAS_KEY);
+      return (saved && typeof saved === 'object' && !Array.isArray(saved)) ? saved : {};
+    }
+
+    function saveCustomAliases(map) {
+      safeSetJson(CUSTOM_ALIAS_KEY, map);
+    }
+
+    function hydrateNightlyItems(list) {
+      const defaultsById = new Map(defaultItems.map(d => [d.id, d]));
+      return list.map(raw => {
+        const def = defaultsById.get(raw.id);
+        const impsCodes = Array.isArray(raw.impsCodes)
+          ? raw.impsCodes
+          : (def ? [...def.impsCodes] : []);
+        const aliases = Array.isArray(raw.aliases)
+          ? raw.aliases
+          : (def ? [...def.aliases] : []);
+        return { ...raw, impsCodes, aliases };
+      });
+    }
 
     function ensureCountDate() {
       const el = document.getElementById('countDate');
@@ -647,50 +759,95 @@
       return `churrasco_fc_v4_${loc}_${dt}`;
     }
 
+    function applyPosBasisUI() {
+      const controls = document.getElementById('posBasisControls');
+      const sel = document.getElementById('salesBasisSelect');
+      const lbl = document.getElementById('dailySalesLabel');
+      const hint = document.getElementById('salesBasisHint');
+      const hasPos = Number.isFinite(posSalesState.foodSales) && Number.isFinite(posSalesState.totalSales);
+
+      if (controls) controls.style.display = hasPos ? 'flex' : 'none';
+      if (sel) sel.value = posSalesState.basis === 'total' ? 'total' : 'food';
+
+      if (hasPos) {
+        const barVal = nonNeg(posSalesState.barSales, 0);
+        if (posSalesState.basis === 'total') {
+          if (lbl) lbl.textContent = 'Daily Total POS Sales ($)';
+          if (hint) hint.textContent = `POS Total ($${posSalesState.totalSales.toLocaleString(undefined, { maximumFractionDigits: 2 })}) • Incl. $${barVal.toLocaleString(undefined, { maximumFractionDigits: 2 })} Bar/Bev`;
+        } else {
+          if (lbl) lbl.textContent = 'Daily Food Sales ($)';
+          if (hint) hint.textContent = `POS Food Only ($${posSalesState.foodSales.toLocaleString(undefined, { maximumFractionDigits: 2 })}) • Excl. $${barVal.toLocaleString(undefined, { maximumFractionDigits: 2 })} Bar/Bev`;
+        }
+      } else {
+        if (lbl) lbl.textContent = 'Daily Food Sales ($)';
+        if (hint) hint.textContent = 'Manual Food Sales';
+      }
+    }
+
     function loadLocation() {
       ensureCountDate();
       cancelInvoicePreview();
       document.getElementById('invoiceLog').innerHTML = '';
-      document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
 
       const parsed = safeGetJson(storageKey());
       if (parsed && Array.isArray(parsed.items)) {
-        items = parsed.items;
+        items = hydrateNightlyItems(parsed.items);
         document.getElementById('dailySales').value = parsed.dailySales ?? DEFAULT_DAILY_SALES;
+        if (parsed.posSalesState && Number.isFinite(parsed.posSalesState.foodSales)) {
+          posSalesState = { ...parsed.posSalesState };
+          document.getElementById('posSummary').innerHTML = posSalesState.summaryHtml || 'Loaded saved POS sales split.';
+        } else {
+          posSalesState = { foodSales: null, barSales: null, totalSales: null, basis: 'food', summaryHtml: '' };
+          document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
+        }
       } else {
         items = JSON.parse(JSON.stringify(defaultItems));
         document.getElementById('dailySales').value = DEFAULT_DAILY_SALES;
+        posSalesState = { foodSales: null, barSales: null, totalSales: null, basis: 'food', summaryHtml: '' };
+        document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
       }
+      applyPosBasisUI();
+      renderSavedAliases();
       renderTable();
       renderRollup();
     }
 
     function computeNightlyRow(item) {
-      const rawDiff = item.begin + item.invoice - item.end;
+      const rawDiff = nonNeg(item.begin, 0) + nonNeg(item.invoice, 0) - nonNeg(item.end, 0);
       const rawUsage = Math.max(0, rawDiff);
+      const apCost = nonNeg(item.cost, 0);
       const yPct = clampNum(item.yieldPct, 1, 100, 100);
-      const effCost = item.cost / (yPct / 100);
-      const cost = rawUsage * effCost;
-      return { rawDiff, rawUsage, effCost, cost };
+      const yieldFrac = yPct / 100;
+      const epCost = apCost / yieldFrac;
+      const usableEpLb = rawUsage * yieldFrac;
+      const trimLossLb = rawUsage - usableEpLb;
+      const trimLossCost = trimLossLb * apCost;
+      const cost = rawUsage * apCost;
+      return { rawDiff, rawUsage, apCost, yPct, epCost, usableEpLb, trimLossLb, trimLossCost, cost };
     }
 
     function renderTable() {
       const tbody = document.getElementById('countTableBody');
       tbody.innerHTML = '';
       items.forEach((item, idx) => {
-        const { rawDiff, rawUsage, cost } = computeNightlyRow(item);
-        const yPct = clampNum(item.yieldPct, 1, 100, 100);
+        const { rawDiff, rawUsage, yPct, epCost, usableEpLb, trimLossCost, cost } = computeNightlyRow(item);
+        const impsHtml = (item.impsCodes && item.impsCodes.length)
+          ? `<span class="imps-tag" title="IMPS/NAMP code(s)">IMPS ${escapeHtml(item.impsCodes.join('/'))}</span>`
+          : '';
         const tr = document.createElement('tr');
         tr.dataset.rowIdx = String(idx);
         tr.innerHTML = `
-          <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateField(${idx}, 'name', this.value, this)" /></td>
+          <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateField(${idx}, 'name', this.value, this)" />${impsHtml}</td>
           <td><input type="number" min="0" step="0.05" inputmode="decimal" value="${item.cost}" onchange="updateField(${idx}, 'cost', this.value, this)" /></td>
           <td><input type="number" min="1" max="100" step="1" inputmode="numeric" value="${yPct}" onchange="updateField(${idx}, 'yieldPct', this.value, this)" /></td>
+          <td data-cell="epCost" class="readonly-num">$${epCost.toFixed(2)}</td>
           <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.begin}" onchange="updateField(${idx}, 'begin', this.value, this)" /></td>
           <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.invoice}" onchange="updateField(${idx}, 'invoice', this.value, this)" /></td>
           <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.end}" onchange="updateField(${idx}, 'end', this.value, this)" /></td>
           <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.waste ?? 0}" onchange="updateField(${idx}, 'waste', this.value, this)" /></td>
           <td data-cell="usage">${rawUsage.toFixed(1)} lb${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}</td>
+          <td data-cell="usableEp" class="readonly-num">${usableEpLb.toFixed(1)} lb</td>
+          <td data-cell="trimLoss" class="trim-loss-cell">$${trimLossCost.toFixed(2)}</td>
           <td data-cell="cost"><strong>$${cost.toFixed(2)}</strong></td>
           <td><button class="danger" style="padding:4px 8px;" aria-label="Remove item" onclick="removeProtein(${idx})">✕</button></td>
         `;
@@ -702,15 +859,19 @@
     function updateNightlyRowCells(idx) {
       const tr = document.querySelector(`#countTableBody tr[data-row-idx="${idx}"]`);
       if (!tr || !items[idx]) return;
-      const { rawDiff, rawUsage, cost } = computeNightlyRow(items[idx]);
+      const { rawDiff, rawUsage, epCost, usableEpLb, trimLossCost, cost } = computeNightlyRow(items[idx]);
+      const epCostCell = tr.querySelector('[data-cell="epCost"]');
       const usageCell = tr.querySelector('[data-cell="usage"]');
+      const usableEpCell = tr.querySelector('[data-cell="usableEp"]');
+      const trimLossCell = tr.querySelector('[data-cell="trimLoss"]');
       const costCell = tr.querySelector('[data-cell="cost"]');
+      if (epCostCell) epCostCell.textContent = `$${epCost.toFixed(2)}`;
       if (usageCell) {
         usageCell.innerHTML = `${rawUsage.toFixed(1)} lb${rawDiff < -0.001 ? '<span class="neg-warn">End &gt; Avail</span>' : ''}`;
       }
-      if (costCell) {
-        costCell.innerHTML = `<strong>$${cost.toFixed(2)}</strong>`;
-      }
+      if (usableEpCell) usableEpCell.textContent = `${usableEpLb.toFixed(1)} lb`;
+      if (trimLossCell) trimLossCell.textContent = `$${trimLossCost.toFixed(2)}`;
+      if (costCell) costCell.innerHTML = `<strong>$${cost.toFixed(2)}</strong>`;
     }
 
     function updateField(idx, field, val, inputEl) {
@@ -727,13 +888,25 @@
         if (inputEl && String(cleaned) !== String(val).trim() && val !== '') inputEl.value = cleaned;
       }
       saveCount(true);
+      syncSavedOrderGuideFromTab1();
       updateNightlyRowCells(idx);
       recalc();
       renderRollup();
     }
 
     function addProtein() {
-      items.push({ id: Date.now() + Math.floor(Math.random() * 1000), name: "New Protein Cut", cost: 10.00, yieldPct: 92, begin: 0, invoice: 0, end: 0, waste: 0 });
+      items.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        name: "New Protein Cut",
+        cost: 10.00,
+        yieldPct: 92,
+        begin: 0,
+        invoice: 0,
+        end: 0,
+        waste: 0,
+        impsCodes: [],
+        aliases: []
+      });
       saveCount(true);
       renderTable();
       renderRollup();
@@ -747,6 +920,24 @@
       renderRollup();
     }
 
+    function handleManualSalesInput() {
+      const salesEl = document.getElementById('dailySales');
+      if (parseFloat(salesEl.value) < 0) salesEl.value = 0;
+      const hint = document.getElementById('salesBasisHint');
+      if (hint && !Number.isFinite(posSalesState.foodSales)) hint.textContent = 'Manual Food Sales';
+      saveAndRecalc();
+    }
+
+    function handleSalesBasisChange() {
+      const sel = document.getElementById('salesBasisSelect');
+      if (!sel || !Number.isFinite(posSalesState.foodSales)) return;
+      posSalesState.basis = sel.value === 'total' ? 'total' : 'food';
+      const targetSales = posSalesState.basis === 'total' ? posSalesState.totalSales : posSalesState.foodSales;
+      document.getElementById('dailySales').value = targetSales.toFixed(2);
+      applyPosBasisUI();
+      saveAndRecalc();
+    }
+
     function saveAndRecalc() {
       const salesEl = document.getElementById('dailySales');
       if (parseFloat(salesEl.value) < 0) salesEl.value = 0;
@@ -756,20 +947,23 @@
     }
 
     function computeTotals(itemList, sales) {
-      let totalCost = 0, wasteCost = 0;
+      let totalCost = 0, trimLossTotal = 0, wasteCost = 0;
       itemList.forEach(i => {
-        const { rawUsage, effCost } = computeNightlyRow(i);
-        totalCost += rawUsage * effCost;
-        wasteCost += nonNeg(i.waste, 0) * effCost;
+        const { cost, trimLossCost, epCost } = computeNightlyRow(i);
+        totalCost += cost;
+        trimLossTotal += trimLossCost;
+        wasteCost += nonNeg(i.waste, 0) * epCost;
       });
       const pct = sales > 0 ? (totalCost / sales) * 100 : 0;
-      return { totalCost, wasteCost, pct, variance: pct - 32.0 };
+      return { totalCost, trimLossTotal, wasteCost, pct, variance: pct - 32.0 };
     }
 
     function recalc() {
       const sales = nonNeg(document.getElementById('dailySales').value, 0);
-      const { totalCost, wasteCost, pct, variance } = computeTotals(items, sales);
+      const { totalCost, trimLossTotal, wasteCost, pct, variance } = computeTotals(items, sales);
       document.getElementById('kpiUsageCost').textContent = '$' + totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const trimEl = document.getElementById('kpiTrimLoss');
+      if (trimEl) trimEl.textContent = '$' + trimLossTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       document.getElementById('kpiWasteCost').textContent = '$' + wasteCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const pctEl = document.getElementById('kpiFoodPct');
       pctEl.textContent = pct.toFixed(1) + '%';
@@ -790,7 +984,8 @@
       }
       let pulled = 0;
       items.forEach(item => {
-        const match = prevSaved.items.find(p => (p.name || '').trim().toLowerCase() === (item.name || '').trim().toLowerCase());
+        const match = prevSaved.items.find(p => p.id === item.id)
+          || prevSaved.items.find(p => (p.name || '').trim().toLowerCase() === (item.name || '').trim().toLowerCase());
         if (match) { item.begin = nonNeg(match.end, 0); pulled++; }
       });
       saveCount(true);
@@ -803,7 +998,8 @@
       const dt = ensureCountDate();
       const ok = safeSetJson(storageKey(document.getElementById('locationSelect').value, dt), {
         items,
-        dailySales: nonNeg(document.getElementById('dailySales').value, 0)
+        dailySales: nonNeg(document.getElementById('dailySales').value, 0),
+        posSalesState
       });
       renderRollup();
       if (!silent) {
@@ -820,6 +1016,8 @@
         localStorage.removeItem(storageKey());
         document.getElementById('dailySales').value = DEFAULT_DAILY_SALES;
         items = JSON.parse(JSON.stringify(defaultItems));
+        posSalesState = { foodSales: null, barSales: null, totalSales: null, basis: 'food', summaryHtml: '' };
+        applyPosBasisUI();
         cancelInvoicePreview();
         document.getElementById('invoiceLog').innerHTML = '';
         document.getElementById('posSummary').textContent = 'No POS CSV imported yet. Showing current Daily Food Sales.';
@@ -841,6 +1039,7 @@
         document.getElementById('ogSalesDays').value = DEFAULT_OG_DAYS;
         document.getElementById('ogBufferPct').value = DEFAULT_OG_BUFFER;
         ogItems = JSON.parse(JSON.stringify(defaultOrderGuideItems));
+        syncOrderGuideFromCounts(false);
         refreshVendorFilter();
         renderOrderGuide();
       }
@@ -857,7 +1056,7 @@
           const sales = nonNeg(p.dailySales, 0);
           const t = computeTotals(p.items, sales);
           const cls = t.pct <= 32 ? 'good' : t.pct <= 35 ? 'warn' : 'bad';
-          html = `<div class="loc-meta">Sales: $${sales.toLocaleString()}<br>Usage: $${t.totalCost.toFixed(0)} | Waste: $${t.wasteCost.toFixed(0)}<br>Food Cost: <strong class="${cls}">${t.pct.toFixed(1)}%</strong></div>`;
+          html = `<div class="loc-meta">Sales: $${sales.toLocaleString()}<br>AP COGS: $${t.totalCost.toFixed(0)} | Trim Loss: $${t.trimLossTotal.toFixed(0)} | Waste: $${t.wasteCost.toFixed(0)}<br>Meat Cost: <strong class="${cls}">${t.pct.toFixed(1)}%</strong></div>`;
         } else {
           html = `<div class="loc-meta">No count saved for ${escapeHtml(dt)} yet.</div>`;
         }
@@ -868,82 +1067,383 @@
       });
     }
 
-    function buildInvoicePreview(text, sourceLabel) {
+    // =========================================================
+    // INVOICE PARSER: HEADER-AWARE CSV + IMPS/ALIAS MAPPING
+    // =========================================================
+    function matchInvoiceLineToCut(rawCode, rawDesc) {
+      const normCode = normalizeCode(rawCode);
+      const normDesc = normalizeToken(rawDesc);
+      const customAliases = loadCustomAliases();
+
+      // 1. Saved custom alias map (by explicit code, then description)
+      if (normCode && customAliases[`code:${normCode}`] != null) {
+        const found = items.find(i => i.id === customAliases[`code:${normCode}`]);
+        if (found) return { item: found, reason: `Saved Alias (${normCode})` };
+      }
+      if (normDesc && customAliases[normDesc] != null) {
+        const found = items.find(i => i.id === customAliases[normDesc]);
+        if (found) return { item: found, reason: 'Saved Alias' };
+      }
+
+      // Extract candidate IMPS / numeric-alpha tokens from description as well
+      const codeTokens = [];
+      if (normCode) codeTokens.push(normCode);
+      const descMatches = String(rawDesc ?? '').toUpperCase().match(/\b\d{3,4}[A-Z]?\b/g);
+      if (descMatches) descMatches.forEach(tok => codeTokens.push(normalizeCode(tok)));
+
+      // 2. Exact IMPS/NAMP code match (including custom alias keys for extracted tokens)
+      for (const tok of codeTokens) {
+        if (customAliases[`code:${tok}`] != null) {
+          const found = items.find(i => i.id === customAliases[`code:${tok}`]);
+          if (found) return { item: found, reason: `Saved Code (${tok})` };
+        }
+        const found = items.find(i => Array.isArray(i.impsCodes) && i.impsCodes.some(c => normalizeCode(c) === tok));
+        if (found) return { item: found, reason: `IMPS ${tok}` };
+      }
+
+      if (!normDesc) return null;
+
+      // 3. Longest-first alias & full cut name match (word-boundary safe, no naive firstWord)
+      const candidates = [];
+      items.forEach(item => {
+        const fullName = normalizeToken(item.name);
+        if (fullName.length >= 3) candidates.push({ phrase: fullName, item, reason: 'Cut Name' });
+        const baseName = normalizeToken(String(item.name || '').replace(/\([^)]*\)/g, ''));
+        if (baseName.length >= 3 && baseName !== fullName) {
+          candidates.push({ phrase: baseName, item, reason: 'Cut Name' });
+        }
+        (item.aliases || []).forEach(a => {
+          const na = normalizeToken(a);
+          if (na.length >= 3) candidates.push({ phrase: na, item, reason: 'Alias' });
+        });
+      });
+      candidates.sort((a, b) => b.phrase.length - a.phrase.length);
+
+      for (const cand of candidates) {
+        if (normDesc === cand.phrase) return { item: cand.item, reason: cand.reason };
+        const re = new RegExp(`(?:^|\\s)${escapeRegex(cand.phrase)}(?:$|\\s)`);
+        if (re.test(normDesc)) return { item: cand.item, reason: cand.reason };
+      }
+
+      return null;
+    }
+
+    function parseInvoiceLines(text) {
       const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      pendingInvoiceMatches = [];
-      let unmatched = 0;
-      lines.forEach(line => {
-        let name, qty, price;
+      if (!lines.length) return { entries: [], detectedHeader: null };
+
+      const firstCols = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const codeIdx = firstCols.findIndex(h => h === 'imps' || h === 'impscode' || h === 'namp' || h === 'sku' || h === 'code' || h === 'itemcode' || h === 'productcode');
+      const descIdx = firstCols.findIndex(h => h === 'description' || h === 'desc' || h === 'item' || h === 'product' || h === 'cut' || h === 'name' || h === 'protein');
+      const qtyIdx = firstCols.findIndex(h => h === 'qty' || h === 'quantity' || h === 'weight' || h === 'catchweight' || h === 'catchweightlb' || h === 'lbs' || h === 'lb' || h === 'netweight' || h === 'shipped');
+      const priceIdx = firstCols.findIndex(h => h === 'price' || h === 'unitprice' || h === 'unitcost' || h === 'cost' || h === 'rate' || h === 'priceperlb' || h === 'costperlb');
+      const extIdx = firstCols.findIndex(h => h === 'extended' || h === 'extprice' || h === 'total' || h === 'amount' || h === 'linetotal');
+
+      const hasHeader = firstCols.length >= 2 && qtyIdx >= 0 && (descIdx >= 0 || codeIdx >= 0);
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      const entries = [];
+
+      dataLines.forEach(line => {
+        let code = '', desc = '', qty = NaN, price = null;
         const parts = parseCsvLine(line);
-        if (parts.length >= 2 && Number.isFinite(parseCurrency(parts[1]))) {
-          name = parts[0].trim();
+
+        if (hasHeader) {
+          code = codeIdx >= 0 ? (parts[codeIdx] || '').trim() : '';
+          desc = descIdx >= 0 ? (parts[descIdx] || '').trim() : '';
+          qty = parseCurrency(parts[qtyIdx]);
+          if (priceIdx >= 0 && parts[priceIdx] !== undefined && parts[priceIdx] !== '') {
+            const p = parseCurrency(parts[priceIdx]);
+            if (Number.isFinite(p) && p > 0) price = p;
+          }
+          if (!price && extIdx >= 0 && Number.isFinite(qty) && qty > 0) {
+            const ext = parseCurrency(parts[extIdx]);
+            if (Number.isFinite(ext) && ext > 0) price = ext / qty;
+          }
+        } else if (parts.length >= 3 && !Number.isFinite(parseCurrency(parts[1])) && Number.isFinite(parseCurrency(parts[2]))) {
+          // Positional CSV with leading code: IMPS/SKU, Description, Qty, [Price]
+          code = parts[0].trim();
+          desc = parts[1].trim();
+          qty = parseCurrency(parts[2]);
+          const p = parts[3] ? parseCurrency(parts[3]) : NaN;
+          if (Number.isFinite(p) && p > 0) price = p;
+        } else if (parts.length >= 2 && Number.isFinite(parseCurrency(parts[1]))) {
+          // Positional CSV: Description (or Code), Qty, [Price]
+          const col0 = parts[0].trim();
+          if (/^\d{3,4}[A-Za-z]?$/.test(col0)) {
+            code = col0;
+          } else {
+            desc = col0;
+          }
           qty = parseCurrency(parts[1]);
-          price = parts[2] ? parseCurrency(parts[2]) : null;
-          if (!Number.isFinite(price)) price = null;
+          const p = parts[2] ? parseCurrency(parts[2]) : NaN;
+          if (Number.isFinite(p) && p > 0) price = p;
         } else {
-          const m = line.match(/^([A-Za-z][A-Za-z0-9\s\-()&/]+?)\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs)?(?:\s+(?:@\s*)?\$?(\d+(?:,\d{3})*(?:\.\d+)?))?/i);
-          if (m) {
-            name = m[1].trim();
-            qty = parseFloat(m[2]);
-            price = m[3] ? parseCurrency(m[3]) : null;
+          // Free-text line supporting optional leading IMPS/SKU code (e.g. "184D TOP SIRLOIN CAP 45 lb @ $10.10")
+          const codeAndDescMatch = line.match(/^(\d[A-Za-z0-9\-]{1,11}|[A-Za-z]{0,3}\d[A-Za-z0-9\-]{1,11})\s+([A-Za-z][A-Za-z0-9\s\-()&/'.,]+?)\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs|#)?(?:\s+(?:@\s*)?\$?(\d+(?:,\d{3})*(?:\.\d+)?))?(?:\s*\/\s*lb)?$/i);
+          const codeOnlyMatch = !codeAndDescMatch && line.match(/^(\d[A-Za-z0-9\-]{1,11})\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs|#)?(?:\s+(?:@\s*)?\$?(\d+(?:,\d{3})*(?:\.\d+)?))?(?:\s*\/\s*lb)?$/i);
+          const descOnlyMatch = !codeAndDescMatch && !codeOnlyMatch && line.match(/^([A-Za-z][A-Za-z0-9\s\-()&/'.,]+?)\s+(\d+(?:\.\d+)?)\s*(?:lb|lbs|#)?(?:\s+(?:@\s*)?\$?(\d+(?:,\d{3})*(?:\.\d+)?))?(?:\s*\/\s*lb)?$/i);
+
+          if (codeAndDescMatch) {
+            code = codeAndDescMatch[1].trim();
+            desc = codeAndDescMatch[2].trim();
+            qty = parseFloat(codeAndDescMatch[3]);
+            const p = codeAndDescMatch[4] ? parseCurrency(codeAndDescMatch[4]) : NaN;
+            if (Number.isFinite(p) && p > 0) price = p;
+          } else if (codeOnlyMatch) {
+            code = codeOnlyMatch[1].trim();
+            qty = parseFloat(codeOnlyMatch[2]);
+            const p = codeOnlyMatch[3] ? parseCurrency(codeOnlyMatch[3]) : NaN;
+            if (Number.isFinite(p) && p > 0) price = p;
+          } else if (descOnlyMatch) {
+            desc = descOnlyMatch[1].trim();
+            qty = parseFloat(descOnlyMatch[2]);
+            const p = descOnlyMatch[3] ? parseCurrency(descOnlyMatch[3]) : NaN;
+            if (Number.isFinite(p) && p > 0) price = p;
           }
         }
-        if (!name || name.length < 2 || !Number.isFinite(qty) || qty <= 0) return;
-        const needle = name.toLowerCase();
-        const matchedItem = items.find(i => {
-          const itemName = (i.name || '').trim().toLowerCase();
-          if (itemName.length < 2) return false;
-          const firstWord = itemName.split(/\s+/)[0];
-          return itemName.includes(needle) || needle.includes(itemName) || (firstWord.length >= 3 && needle.includes(firstWord));
-        });
-        if (matchedItem) {
+
+        entries.push({ rawLine: line, code, desc, qty, price });
+      });
+
+      return {
+        entries,
+        detectedHeader: hasHeader ? parseCsvLine(lines[0]).join(', ') : null
+      };
+    }
+
+    function buildInvoicePreview(text, sourceLabel) {
+      pendingInvoiceSource = sourceLabel;
+      pendingInvoiceMatches = [];
+      pendingInvoiceUnmatched = [];
+
+      const { entries, detectedHeader } = parseInvoiceLines(text);
+      entries.forEach(entry => {
+        if ((!entry.code && !entry.desc) || !Number.isFinite(entry.qty) || entry.qty <= 0) {
+          pendingInvoiceUnmatched.push({
+            rawLine: entry.rawLine,
+            code: entry.code,
+            desc: entry.desc,
+            qty: entry.qty,
+            price: entry.price,
+            parseError: true
+          });
+          return;
+        }
+        const match = matchInvoiceLineToCut(entry.code, entry.desc);
+        if (match) {
           pendingInvoiceMatches.push({
-            itemId: matchedItem.id,
-            targetName: matchedItem.name,
-            qty,
-            price: (price && price > 0) ? price : null,
+            itemId: match.item.id,
+            targetName: match.item.name,
+            rawCode: entry.code,
+            rawDesc: entry.desc,
+            reason: match.reason,
+            qty: entry.qty,
+            price: entry.price,
             sourceLabel
           });
         } else {
-          unmatched++;
+          pendingInvoiceUnmatched.push({
+            rawLine: entry.rawLine,
+            code: entry.code,
+            desc: entry.desc,
+            qty: entry.qty,
+            price: entry.price,
+            parseError: false
+          });
         }
       });
 
+      renderInvoicePreview(detectedHeader);
+    }
+
+    function renderInvoicePreview(detectedHeader = null) {
       const box = document.getElementById('invoicePreview');
-      if (!pendingInvoiceMatches.length) {
-        box.style.display = 'block';
-        box.innerHTML = `<strong>No matching cuts found</strong> in ${escapeHtml(sourceLabel)}. Unmatched lines: ${unmatched}.`;
+      box.style.display = 'block';
+      const headerNote = detectedHeader
+        ? `<div class="small" style="margin:2px 0 6px;">Detected CSV header: <code>${escapeHtml(detectedHeader)}</code></div>`
+        : '';
+
+      const cutOptions = items.map(i =>
+        `<option value="${i.id}">${escapeHtml(i.name)}${i.impsCodes?.length ? ` (${escapeHtml(i.impsCodes.join('/'))})` : ''}</option>`
+      ).join('');
+
+      let html = `<strong>Preview (${escapeHtml(pendingInvoiceSource)}): Matched ${pendingInvoiceMatches.length} item(s)</strong>`
+        + (pendingInvoiceUnmatched.length ? ` <span class="warn">(${pendingInvoiceUnmatched.length} unmatched)</span>` : '')
+        + headerNote;
+
+      if (pendingInvoiceMatches.length) {
+        html += `<ul>${pendingInvoiceMatches.map(m => {
+          const rawLabel = [m.rawCode, m.rawDesc].filter(Boolean).join(' ');
+          return `<li><strong>${escapeHtml(m.targetName)}</strong>: +${m.qty} lb${m.price ? ` @ $${m.price.toFixed(2)}/lb` : ''} <span class="match-badge">${escapeHtml(m.reason)}</span>${rawLabel ? ` <span class="small" style="margin:0;">← "${escapeHtml(rawLabel)}"</span>` : ''}</li>`;
+        }).join('')}</ul>`;
+      } else {
+        html += `<div class="small" style="margin:6px 0;">No lines matched yet. Map unmatched lines below or check the format.</div>`;
+      }
+
+      if (pendingInvoiceUnmatched.length) {
+        html += `<div class="unmatched-section"><strong>Unmatched Lines — Map &amp; Save Alias:</strong>`;
+        pendingInvoiceUnmatched.forEach((u, uIdx) => {
+          if (u.parseError) {
+            html += `<div class="unmatched-row"><span class="u-text">Could not parse qty/format: <code>${escapeHtml(u.rawLine)}</code></span></div>`;
+          } else {
+            const label = [u.code, u.desc].filter(Boolean).join(' — ');
+            html += `
+              <div class="unmatched-row">
+                <span class="u-text"><strong>${escapeHtml(label)}</strong> (${u.qty} lb${u.price ? ` @ $${u.price.toFixed(2)}/lb` : ''})</span>
+                <select id="unmatchedCutSel_${uIdx}" aria-label="Select internal cut">${cutOptions}</select>
+                <button class="secondary" onclick="mapUnmatchedAlias(${uIdx})">Map &amp; Save Alias</button>
+              </div>
+            `;
+          }
+        });
+        html += `</div>`;
+      }
+
+      html += `<div style="margin-top:10px;">`;
+      if (pendingInvoiceMatches.length) {
+        html += `<button class="blue" onclick="confirmApplyInvoice()">Confirm &amp; Apply (Weighted AP Cost)</button> `;
+      }
+      html += `<button class="secondary" onclick="cancelInvoicePreview()">Cancel</button></div>`;
+      box.innerHTML = html;
+    }
+
+    function mapUnmatchedAlias(uIdx) {
+      const entry = pendingInvoiceUnmatched[uIdx];
+      if (!entry || entry.parseError) return;
+      const sel = document.getElementById(`unmatchedCutSel_${uIdx}`);
+      if (!sel) return;
+      const cutId = Number(sel.value);
+      const target = items.find(i => i.id === cutId);
+      if (!target) return;
+
+      const customAliases = loadCustomAliases();
+      const normCode = normalizeCode(entry.code);
+      const normDesc = normalizeToken(entry.desc);
+      if (normCode) {
+        customAliases[`code:${normCode}`] = target.id;
+        if (!Array.isArray(target.impsCodes)) target.impsCodes = [];
+        if (!target.impsCodes.some(c => normalizeCode(c) === normCode)) target.impsCodes.push(normCode);
+      }
+      if (normDesc) {
+        customAliases[normDesc] = target.id;
+        if (!Array.isArray(target.aliases)) target.aliases = [];
+        if (!target.aliases.some(a => normalizeToken(a) === normDesc)) target.aliases.push(normDesc);
+      }
+      saveCustomAliases(customAliases);
+      saveCount(true);
+      syncSavedOrderGuideFromTab1();
+      renderTable();
+      renderSavedAliases();
+
+      // Re-match all unmatched lines against the newly saved alias
+      const stillUnmatched = [];
+      pendingInvoiceUnmatched.forEach(u => {
+        if (u.parseError) {
+          stillUnmatched.push(u);
+          return;
+        }
+        const m = matchInvoiceLineToCut(u.code, u.desc);
+        if (m) {
+          pendingInvoiceMatches.push({
+            itemId: m.item.id,
+            targetName: m.item.name,
+            rawCode: u.code,
+            rawDesc: u.desc,
+            reason: m.reason,
+            qty: u.qty,
+            price: u.price,
+            sourceLabel: pendingInvoiceSource
+          });
+        } else {
+          stillUnmatched.push(u);
+        }
+      });
+      pendingInvoiceUnmatched = stillUnmatched;
+      renderInvoicePreview();
+    }
+
+    function removeSavedAlias(key) {
+      const map = loadCustomAliases();
+      delete map[key];
+      saveCustomAliases(map);
+      renderSavedAliases();
+    }
+
+    function renderSavedAliases() {
+      const box = document.getElementById('savedAliasesBox');
+      if (!box) return;
+      const map = loadCustomAliases();
+      const entries = Object.entries(map);
+      if (!entries.length) {
+        box.innerHTML = 'Pre-seeded IMPS codes active: <code>184D</code>, <code>112A</code>, <code>189A</code>, <code>185A</code>, <code>185B</code>, <code>204</code>.';
         return;
       }
-      box.style.display = 'block';
-      box.innerHTML = `<strong>Preview (${escapeHtml(sourceLabel)}): Matched ${pendingInvoiceMatches.length} item(s)</strong>${unmatched ? ` (${unmatched} unmatched)` : ''}`
-        + `<ul>${pendingInvoiceMatches.map(m => `<li>${escapeHtml(m.targetName)}: +${m.qty} lb${m.price ? ` @ $${m.price.toFixed(2)}/lb` : ''}</li>`).join('')}</ul>`
-        + `<button class="blue" onclick="confirmApplyInvoice()">Confirm &amp; Apply</button> `
-        + `<button class="secondary" onclick="cancelInvoicePreview()">Cancel</button>`;
+      const chips = entries.map(([k, cutId]) => {
+        const cut = items.find(i => i.id === cutId) || defaultItems.find(i => i.id === cutId);
+        const displayKey = k.startsWith('code:') ? `Code ${k.slice(5)}` : `"${k}"`;
+        return `<span class="alias-chip">${escapeHtml(displayKey)} → <strong>${escapeHtml(cut ? cut.name : `Cut #${cutId}`)}</strong><button type="button" title="Remove alias" data-alias-key="${escapeHtml(k)}" onclick="removeSavedAlias(this.dataset.aliasKey)">×</button></span>`;
+      }).join('');
+      box.innerHTML = `<div>Saved custom invoice aliases:</div><div class="alias-list">${chips}</div>`;
     }
 
     function confirmApplyInvoice() {
-      let applied = 0;
-      const label = pendingInvoiceMatches[0]?.sourceLabel || 'Invoice';
+      const label = pendingInvoiceMatches[0]?.sourceLabel || pendingInvoiceSource || 'Invoice';
+      const grouped = new Map();
       pendingInvoiceMatches.forEach(m => {
-        const target = items.find(i => i.id === m.itemId);
-        if (!target) return;
-        target.invoice = nonNeg(target.invoice, 0) + m.qty;
-        if (m.price && Number.isFinite(m.price)) target.cost = nonNeg(m.price, target.cost);
+        if (!grouped.has(m.itemId)) grouped.set(m.itemId, { qty: 0, pricedQty: 0, pricedVal: 0 });
+        const g = grouped.get(m.itemId);
+        g.qty += nonNeg(m.qty, 0);
+        if (m.price && Number.isFinite(m.price) && m.price > 0) {
+          g.pricedQty += nonNeg(m.qty, 0);
+          g.pricedVal += nonNeg(m.qty, 0) * m.price;
+        }
+      });
+
+      let applied = 0;
+      const notes = [];
+      grouped.forEach((g, itemId) => {
+        const target = items.find(i => i.id === itemId);
+        if (!target || g.qty <= 0) return;
+
+        const beginQty = nonNeg(target.begin, 0);
+        const priorInvQty = nonNeg(target.invoice, 0);
+        const priorQty = beginQty + priorInvQty;
+        const priorCost = nonNeg(target.cost, 0);
+
+        target.invoice = Number((priorInvQty + g.qty).toFixed(2));
+
+        if (g.pricedQty > 0) {
+          let newCost;
+          if (beginQty === 0 && priorInvQty === 0) {
+            newCost = g.pricedVal / g.pricedQty;
+          } else if (priorCost > 0) {
+            newCost = ((priorQty * priorCost) + g.pricedVal) / (priorQty + g.pricedQty);
+          } else {
+            newCost = g.pricedVal / g.pricedQty;
+          }
+          target.cost = Number(newCost.toFixed(2));
+          notes.push(`${target.name} (+${g.qty} lb, AP $${priorCost.toFixed(2)} → $${target.cost.toFixed(2)}/lb)`);
+        } else {
+          notes.push(`${target.name} (+${g.qty} lb)`);
+        }
         applied++;
       });
+
       pendingInvoiceMatches = [];
+      pendingInvoiceUnmatched = [];
       document.getElementById('invoicePreview').style.display = 'none';
       saveCount(true);
+      syncSavedOrderGuideFromTab1();
       renderTable();
       renderRollup();
       const li = document.createElement('li');
-      li.textContent = `${label}: confirmed & applied ${applied} item(s) to Invoice Receipts.`;
+      li.textContent = `${label}: confirmed ${applied} cut(s) — ${notes.join('; ')}.`;
       document.getElementById('invoiceLog').prepend(li);
     }
 
     function cancelInvoicePreview() {
       pendingInvoiceMatches = [];
+      pendingInvoiceUnmatched = [];
       const box = document.getElementById('invoicePreview');
       if (box) box.style.display = 'none';
     }
@@ -968,6 +1468,10 @@
       buildInvoicePreview(text, 'Pasted Invoice');
     }
 
+    function isBarBeverageCategory(cat) {
+      return /\b(bar|bev|beverage|beverages|liquor|wine|beer|cocktail|cocktails|drink|drinks|alcohol|spirits|draft|cellar)\b/i.test(String(cat ?? ''));
+    }
+
     function parsePosCsv() {
       const file = document.getElementById('posFile').files[0];
       if (!file) return alert('Select a POS CSV file first.');
@@ -984,6 +1488,8 @@
           return;
         }
         let total = 0;
+        let foodTotal = 0;
+        let barTotal = 0;
         const cats = {};
         lines.slice(1).forEach(line => {
           const cols = parseCsvLine(line);
@@ -991,37 +1497,64 @@
           const val = Number.isFinite(parsedVal) ? Math.max(0, parsedVal) : 0;
           const cat = catIdx >= 0 ? (cols[catIdx] || 'Other') : 'Total';
           total += val;
+          if (catIdx >= 0 && isBarBeverageCategory(cat)) {
+            barTotal += val;
+          } else {
+            foodTotal += val;
+          }
           cats[cat] = (cats[cat] || 0) + val;
         });
-        document.getElementById('dailySales').value = total.toFixed(2);
-        saveCount(true);
-        recalc();
-        renderRollup();
+
+        const useFoodBasis = foodTotal > 0;
+        const activeSales = useFoodBasis ? foodTotal : total;
         const summary = Object.entries(cats)
           .map(([k, v]) => `${escapeHtml(k)}: <strong>${total ? ((v / total) * 100).toFixed(1) : 0}%</strong>`)
           .join(' | ');
-        document.getElementById('posSummary').innerHTML =
-          `Imported $${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} (mapped <code>${escapeHtml(headers[salesIdx])}</code>${catIdx >= 0 ? ` &amp; <code>${escapeHtml(headers[catIdx])}</code>` : ''}) — ${summary}`;
+        const summaryHtml =
+          `Food Sales: <strong>$${foodTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong> | `
+          + `Bar/Bev Sales: <strong>$${barTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong> | `
+          + `Total: $${total.toLocaleString(undefined, { maximumFractionDigits: 2 })} `
+          + `(mapped <code>${escapeHtml(headers[salesIdx])}</code>${catIdx >= 0 ? ` &amp; <code>${escapeHtml(headers[catIdx])}</code>` : ''})<br>${summary}`;
+
+        posSalesState = {
+          foodSales: foodTotal,
+          barSales: barTotal,
+          totalSales: total,
+          basis: useFoodBasis ? 'food' : 'total',
+          summaryHtml
+        };
+        document.getElementById('dailySales').value = activeSales.toFixed(2);
+        document.getElementById('posSummary').innerHTML = summaryHtml;
+        applyPosBasisUI();
+        saveCount(true);
+        recalc();
+        renderRollup();
       };
       reader.readAsText(file);
     }
 
     function downloadSampleInvoiceCsv() {
-      const sample = 'Picanha,45,10.10\nRibeye,30,12.60\nFilet Mignon,18,18.50\nLamb Chops,15,15.20\n';
+      const sample = 'IMPS_Code,Description,CatchWeight_Lb,UnitPrice\n'
+        + '184D,TOP SIRLOIN CAP (COULOTTE),45,10.10\n'
+        + '112A,BEEF RIBEYE LIP-ON,30,12.60\n'
+        + '189A,PSMO BEEF TENDERLOIN,18,18.50\n'
+        + '204,FRENCHED RACK OF LAMB,15,15.20\n'
+        + '185A,BOTTOM SIRLOIN FLAP (FRALDINHA),25,7.90\n'
+        + '999X,SPECIALTY WAGYU PICANHA RESERVE,12,24.50\n';
       downloadCsv('sample-vendor-invoice.csv', sample);
     }
 
     function downloadSamplePosCsv() {
-      const sample = 'category,qty,sales\nFull Rodizio,210,14700\nMarket Table Only,42,1890\nBar/Dessert,95,1910\n';
+      const sample = 'category,qty,sales\nFull Rodizio,210,14700\nMarket Table Only,42,1890\nDesserts,45,630\nBar / Beverage,95,3180\n';
       downloadCsv('sample-pos-mix.csv', sample);
     }
 
     function exportCSV() {
-      let csv = 'Item,Cost,YieldPct,BeginLb,InvoiceLb,EndLb,WasteLb,UsageLb,AdjUsageCost\n';
+      let csv = 'Item,IMPSCodes,APCost,YieldPct,EPCost,BeginLb,InvoiceLb,EndLb,WasteLb,APUsageLb,UsableEPLb,TrimLossCost,APUsageCost\n';
       items.forEach(i => {
-        const { rawUsage, cost } = computeNightlyRow(i);
-        const yPct = clampNum(i.yieldPct, 1, 100, 100);
-        csv += `${csvCell(i.name)},${i.cost},${yPct},${i.begin},${i.invoice},${i.end},${i.waste || 0},${rawUsage.toFixed(1)},${cost.toFixed(2)}\n`;
+        const { rawUsage, yPct, epCost, usableEpLb, trimLossCost, cost } = computeNightlyRow(i);
+        const imps = Array.isArray(i.impsCodes) ? i.impsCodes.join(';') : '';
+        csv += `${csvCell(i.name)},${csvCell(imps)},${i.cost},${yPct},${epCost.toFixed(2)},${i.begin},${i.invoice},${i.end},${i.waste || 0},${rawUsage.toFixed(1)},${usableEpLb.toFixed(1)},${trimLossCost.toFixed(2)},${cost.toFixed(2)}\n`;
       });
       downloadCsv(`nightly-food-cost-${ensureCountDate()}.csv`, csv);
     }
@@ -1264,16 +1797,19 @@
     }
 
     // =========================================================
-    // TAB 3: SALES-DRIVEN VENDOR ORDER GUIDE LOGIC
+    // TAB 3: SALES-DRIVEN VENDOR ORDER GUIDE LOGIC (EP → AP)
     // =========================================================
     const defaultOrderGuideItems = [
-      { id: 201, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Picanha (Prime)", unit: "lb", cost: 9.85, histUsagePer1k: 2.65, onHand: 88 },
-      { id: 202, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Ribeye (Costela)", unit: "lb", cost: 12.40, histUsagePer1k: 1.85, onHand: 74 },
-      { id: 203, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Filet Mignon", unit: "lb", cost: 18.25, histUsagePer1k: 1.10, onHand: 42 },
-      { id: 204, vendor: "Valley Produce Co.", freqDays: 2, name: "Artisan Salad Greens", unit: "case", cost: 28.50, histUsagePer1k: 0.22, onHand: 6 },
-      { id: 205, vendor: "Valley Produce Co.", freqDays: 2, name: "Hearts of Palm", unit: "case", cost: 42.00, histUsagePer1k: 0.14, onHand: 4 },
-      { id: 206, vendor: "Specialty Foods & Dry", freqDays: 7, name: "Farofa / Cassava Flour", unit: "case", cost: 34.00, histUsagePer1k: 0.08, onHand: 5 },
-      { id: 207, vendor: "Specialty Foods & Dry", freqDays: 7, name: "Pao de Queijo Mix", unit: "case", cost: 38.00, histUsagePer1k: 0.16, onHand: 7 }
+      { id: 201, cutId: 1, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Picanha (Prime)", impsCodes: ["184D"], unit: "lb", cost: 9.85, yieldPct: 92, histUsagePer1k: 2.65, onHand: 88 },
+      { id: 202, cutId: 2, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Ribeye (Costela)", impsCodes: ["112A"], unit: "lb", cost: 12.40, yieldPct: 88, histUsagePer1k: 1.85, onHand: 74 },
+      { id: 203, cutId: 3, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Filet Mignon", impsCodes: ["189A"], unit: "lb", cost: 18.25, yieldPct: 90, histUsagePer1k: 1.10, onHand: 42 },
+      { id: 204, cutId: 4, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Lamb Chops", impsCodes: ["204"], unit: "lb", cost: 14.90, yieldPct: 85, histUsagePer1k: 0.75, onHand: 36 },
+      { id: 205, cutId: 5, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Bottom Sirloin", impsCodes: ["185A", "185B"], unit: "lb", cost: 7.60, yieldPct: 93, histUsagePer1k: 1.65, onHand: 52 },
+      { id: 206, cutId: 6, vendor: "Prime Meats Supply", freqDays: 3.5, name: "Pork Linguica", impsCodes: [], unit: "lb", cost: 4.10, yieldPct: 98, histUsagePer1k: 1.20, onHand: 48 },
+      { id: 207, fullItemId: 103, vendor: "Valley Produce Co.", freqDays: 2, name: "Artisan Salad Greens", impsCodes: [], unit: "case", cost: 28.50, yieldPct: 100, histUsagePer1k: 0.22, onHand: 6 },
+      { id: 208, fullItemId: 104, vendor: "Valley Produce Co.", freqDays: 2, name: "Hearts of Palm", impsCodes: [], unit: "case", cost: 42.00, yieldPct: 100, histUsagePer1k: 0.14, onHand: 4 },
+      { id: 209, fullItemId: 106, vendor: "Specialty Foods & Dry", freqDays: 7, name: "Farofa / Cassava Flour", impsCodes: [], unit: "case", cost: 34.00, yieldPct: 100, histUsagePer1k: 0.08, onHand: 5 },
+      { id: 210, fullItemId: 107, vendor: "Specialty Foods & Dry", freqDays: 7, name: "Pao de Queijo Mix", impsCodes: [], unit: "case", cost: 38.00, yieldPct: 100, histUsagePer1k: 0.16, onHand: 7 }
     ];
 
     let ogItems = [];
@@ -1282,10 +1818,105 @@
       return `churrasco_order_guide_${loc}`;
     }
 
+    function hydrateOrderGuideItems(list) {
+      const defById = new Map(defaultOrderGuideItems.map(d => [d.id, d]));
+      const defCutByName = new Map(defaultItems.map(d => [d.name.toLowerCase(), d]));
+      const defFullByName = new Map(defaultFullItems.map(d => [d.name.toLowerCase(), d]));
+
+      const hydrated = list.map(raw => {
+        const def = defById.get(raw.id);
+        let cutId = raw.cutId ?? null;
+        let fullItemId = raw.fullItemId ?? null;
+        if (cutId == null && fullItemId == null) {
+          const nameKey = (raw.name || '').trim().toLowerCase();
+          if (defCutByName.has(nameKey)) cutId = defCutByName.get(nameKey).id;
+          else if (defFullByName.has(nameKey)) fullItemId = defFullByName.get(nameKey).id;
+          else if (def?.cutId != null) cutId = def.cutId;
+          else if (def?.fullItemId != null) fullItemId = def.fullItemId;
+        }
+        const yieldPct = clampNum(raw.yieldPct ?? def?.yieldPct ?? 100, 1, 100, 100);
+        const impsCodes = Array.isArray(raw.impsCodes) ? raw.impsCodes : (def?.impsCodes ? [...def.impsCodes] : []);
+        return { ...raw, cutId, fullItemId, yieldPct, impsCodes };
+      });
+
+      // Ensure all 6 default Tab 1 cuts exist when hydrating an older v8 saved order guide
+      const existingCutIds = new Set(hydrated.filter(i => i.cutId != null).map(i => i.cutId));
+      defaultOrderGuideItems
+        .filter(d => d.cutId != null && !existingCutIds.has(d.cutId))
+        .forEach(d => hydrated.push(JSON.parse(JSON.stringify(d))));
+
+      return hydrated;
+    }
+
+    function getLatestNightlyItemsForLocation(loc) {
+      const currentLoc = document.getElementById('locationSelect').value;
+      if (loc === currentLoc && Array.isArray(items) && items.length) return items;
+      const prefix = `churrasco_fc_v4_${loc}_`;
+      const keys = Object.keys(localStorage)
+        .filter(k => k.startsWith(prefix) && isValidIsoDate(k.slice(prefix.length)))
+        .sort()
+        .reverse();
+      if (keys.length) {
+        const latest = safeGetJson(keys[0]);
+        if (latest && Array.isArray(latest.items)) return hydrateNightlyItems(latest.items);
+      }
+      return defaultItems;
+    }
+
+    function syncOrderGuideFromCounts(syncOnHand = false) {
+      const loc = document.getElementById('locationSelect').value;
+      const nightlyPool = getLatestNightlyItemsForLocation(loc);
+      const fullPool = getLatestFullItemsForLocation(loc);
+      const nightlyById = new Map(nightlyPool.map(p => [p.id, p]));
+      const fullById = new Map(fullPool.map(p => [p.id, p]));
+
+      let synced = 0;
+      ogItems.forEach(og => {
+        if (og.cutId != null && nightlyById.has(og.cutId)) {
+          const cut = nightlyById.get(og.cutId);
+          og.name = cut.name;
+          og.cost = nonNeg(cut.cost, og.cost);
+          og.yieldPct = clampNum(cut.yieldPct, 1, 100, 100);
+          og.impsCodes = Array.isArray(cut.impsCodes) ? [...cut.impsCodes] : [];
+          if (syncOnHand) og.onHand = nonNeg(cut.end, 0);
+          synced++;
+        } else if (og.fullItemId != null && fullById.has(og.fullItemId)) {
+          const fItem = fullById.get(og.fullItemId);
+          og.name = fItem.name;
+          og.cost = nonNeg(fItem.cost, og.cost);
+          if (syncOnHand) og.onHand = nonNeg(fItem.end, 0);
+          synced++;
+        }
+      });
+      return synced;
+    }
+
+    function syncSavedOrderGuideFromTab1() {
+      const loc = document.getElementById('locationSelect').value;
+      const key = ogStorageKey(loc);
+      const saved = safeGetJson(key);
+      if (!saved || !Array.isArray(saved.items)) return;
+      const nightlyById = new Map(items.map(p => [p.id, p]));
+      saved.items = hydrateOrderGuideItems(saved.items).map(og => {
+        if (og.cutId != null && nightlyById.has(og.cutId)) {
+          const cut = nightlyById.get(og.cutId);
+          return {
+            ...og,
+            name: cut.name,
+            cost: nonNeg(cut.cost, og.cost),
+            yieldPct: clampNum(cut.yieldPct, 1, 100, 100),
+            impsCodes: Array.isArray(cut.impsCodes) ? [...cut.impsCodes] : []
+          };
+        }
+        return og;
+      });
+      safeSetJson(key, saved);
+    }
+
     function loadOrderGuide() {
       const p = safeGetJson(ogStorageKey());
       if (p && Array.isArray(p.items)) {
-        ogItems = p.items;
+        ogItems = hydrateOrderGuideItems(p.items);
         document.getElementById('ogProjectedSales').value = p.projectedSales ?? DEFAULT_OG_SALES;
         document.getElementById('ogSalesDays').value = p.salesDays ?? DEFAULT_OG_DAYS;
         document.getElementById('ogBufferPct').value = p.bufferPct ?? DEFAULT_OG_BUFFER;
@@ -1295,6 +1926,7 @@
         document.getElementById('ogSalesDays').value = DEFAULT_OG_DAYS;
         document.getElementById('ogBufferPct').value = DEFAULT_OG_BUFFER;
       }
+      syncOrderGuideFromCounts(false);
       refreshVendorFilter();
       renderOrderGuide();
     }
@@ -1319,9 +1951,11 @@
       const bufferPct = clampNum(document.getElementById('ogBufferPct').value, 0, 200, 0);
       const buffer = 1 + (bufferPct / 100);
       const dailySales = projSales / salesDays;
-      const par = (dailySales / 1000) * nonNeg(item.histUsagePer1k, 0) * Math.max(0.5, nonNeg(item.freqDays, 7)) * buffer;
-      const orderQty = Math.max(0, Math.ceil(par - nonNeg(item.onHand, 0)));
-      return { par, orderQty, estCost: orderQty * nonNeg(item.cost, 0) };
+      const yPct = clampNum(item.yieldPct, 1, 100, 100);
+      const epPar = (dailySales / 1000) * nonNeg(item.histUsagePer1k, 0) * Math.max(0.5, nonNeg(item.freqDays, 7)) * buffer;
+      const apPar = epPar / (yPct / 100);
+      const orderQty = Math.max(0, Math.ceil(apPar - nonNeg(item.onHand, 0)));
+      return { epPar, apPar, yPct, orderQty, estCost: orderQty * nonNeg(item.cost, 0) };
     }
 
     function handleOrderParamInput() {
@@ -1335,13 +1969,15 @@
       ogItems.forEach((item, idx) => {
         const tr = document.querySelector(`#ogVendorTables tr[data-og-idx="${idx}"]`);
         if (!tr) return;
-        const { par, orderQty, estCost } = calcOrderRow(item);
+        const { epPar, apPar, orderQty, estCost } = calcOrderRow(item);
         vendorTotals[item.vendor] = (vendorTotals[item.vendor] || 0) + estCost;
         grandTotal += estCost;
-        const parCell = tr.querySelector('[data-cell="par"]');
+        const epParCell = tr.querySelector('[data-cell="epPar"]');
+        const apParCell = tr.querySelector('[data-cell="apPar"]');
         const qtyCell = tr.querySelector('[data-cell="orderQty"]');
         const costCell = tr.querySelector('[data-cell="estCost"]');
-        if (parCell) parCell.innerHTML = `<strong>${par.toFixed(1)}</strong> ${escapeHtml(item.unit)}`;
+        if (epParCell) epParCell.textContent = `${epPar.toFixed(1)} ${item.unit}`;
+        if (apParCell) apParCell.innerHTML = `<strong>${apPar.toFixed(1)}</strong> ${escapeHtml(item.unit)}`;
         if (qtyCell) qtyCell.innerHTML = `<strong class="${orderQty > 0 ? 'good' : ''}">${orderQty} ${escapeHtml(item.unit)}</strong>`;
         if (costCell) costCell.textContent = `$${estCost.toFixed(2)}`;
       });
@@ -1373,17 +2009,22 @@
 
         let vendorTotal = 0;
         const rowsHtml = vendorRows.map(({ item, idx }) => {
-          const { par, orderQty, estCost } = calcOrderRow(item);
+          const { epPar, apPar, yPct, orderQty, estCost } = calcOrderRow(item);
           vendorTotal += estCost;
           grandTotal += estCost;
           const unitOpts = FULL_UNITS.includes(item.unit) ? FULL_UNITS : [...FULL_UNITS, item.unit];
+          const impsHtml = (item.impsCodes && item.impsCodes.length)
+            ? `<span class="imps-tag" title="Synced IMPS/NAMP code(s)">IMPS ${escapeHtml(item.impsCodes.join('/'))}</span>`
+            : '';
           return `
             <tr data-og-idx="${idx}">
-              <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateOgField(${idx}, 'name', this.value, this)" /></td>
+              <td><input type="text" value="${escapeHtml(item.name)}" onchange="updateOgField(${idx}, 'name', this.value, this)" />${impsHtml}</td>
               <td><select onchange="updateOgField(${idx}, 'unit', this.value, this)">${unitOpts.map(u => `<option value="${escapeHtml(u)}" ${item.unit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}</select></td>
               <td><input type="number" min="0" step="0.05" inputmode="decimal" value="${item.cost}" onchange="updateOgField(${idx}, 'cost', this.value, this)" /></td>
-              <td><input type="number" min="0" step="0.01" inputmode="decimal" value="${item.histUsagePer1k}" title="Historical usage per $1,000 in sales" onchange="updateOgField(${idx}, 'histUsagePer1k', this.value, this)" /></td>
-              <td data-cell="par"><strong>${par.toFixed(1)}</strong> ${escapeHtml(item.unit)}</td>
+              <td><input type="number" min="1" max="100" step="1" inputmode="numeric" value="${yPct}" onchange="updateOgField(${idx}, 'yieldPct', this.value, this)" /></td>
+              <td><input type="number" min="0" step="0.01" inputmode="decimal" value="${item.histUsagePer1k}" title="Historical EP usage per $1,000 in sales" onchange="updateOgField(${idx}, 'histUsagePer1k', this.value, this)" /></td>
+              <td data-cell="epPar" class="readonly-num">${epPar.toFixed(1)} ${escapeHtml(item.unit)}</td>
+              <td data-cell="apPar"><strong>${apPar.toFixed(1)}</strong> ${escapeHtml(item.unit)}</td>
               <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${item.onHand}" onchange="updateOgField(${idx}, 'onHand', this.value, this)" /></td>
               <td data-cell="orderQty"><strong class="${orderQty > 0 ? 'good' : ''}">${orderQty} ${escapeHtml(item.unit)}</strong></td>
               <td data-cell="estCost">$${estCost.toFixed(2)}</td>
@@ -1416,11 +2057,13 @@
                 <tr>
                   <th>Item</th>
                   <th>Unit</th>
-                  <th>Unit Cost ($)</th>
-                  <th>Hist. Usage / $1k Sales</th>
-                  <th>Auto Par</th>
-                  <th>On Hand</th>
-                  <th>Order Qty</th>
+                  <th>AP Cost ($)</th>
+                  <th>Yield %</th>
+                  <th>EP Usage / $1k</th>
+                  <th>EP Par</th>
+                  <th>AP Par</th>
+                  <th>On Hand (AP)</th>
+                  <th>AP Order Qty</th>
                   <th>Est. Cost ($)</th>
                   <th></th>
                 </tr>
@@ -1440,6 +2083,10 @@
       if (!ogItems[idx]) return;
       if (field === 'name' || field === 'vendor' || field === 'unit') {
         ogItems[idx][field] = val;
+      } else if (field === 'yieldPct') {
+        const clamped = clampNum(val, 1, 100, 100);
+        ogItems[idx].yieldPct = clamped;
+        if (inputEl) inputEl.value = clamped;
       } else {
         const cleaned = nonNeg(val, 0);
         ogItems[idx][field] = cleaned;
@@ -1467,6 +2114,7 @@
         document.getElementById('ogNewVendor').value = (filter && filter !== 'ALL') ? filter : (ogItems[0]?.vendor || 'Prime Meats Supply');
         document.getElementById('ogNewName').value = '';
         document.getElementById('ogNewCost').value = '0';
+        document.getElementById('ogNewYield').value = '100';
         document.getElementById('ogNewHist').value = '0.10';
         document.getElementById('ogNewName').focus();
       }
@@ -1477,6 +2125,7 @@
       const name = (document.getElementById('ogNewName').value || '').trim();
       const unit = (document.getElementById('ogNewUnit').value || 'case').trim();
       const cost = nonNeg(document.getElementById('ogNewCost').value, 0);
+      const yieldPct = clampNum(document.getElementById('ogNewYield').value, 1, 100, 100);
       const histUsagePer1k = nonNeg(document.getElementById('ogNewHist').value, 0.1);
       if (!vendor) return alert('Please enter a vendor name.');
       if (!name) return alert('Please enter an item name.');
@@ -1487,11 +2136,15 @@
 
       ogItems.push({
         id: Date.now() + Math.floor(Math.random() * 1000),
+        cutId: null,
+        fullItemId: null,
         vendor: resolvedVendor,
         freqDays,
         name,
+        impsCodes: [],
         unit,
         cost,
+        yieldPct,
         histUsagePer1k,
         onHand: 0
       });
@@ -1523,17 +2176,10 @@
 
     function syncOnHandFromCounts() {
       const loc = document.getElementById('locationSelect').value;
-      const latestFull = getLatestFullItemsForLocation(loc);
-      const pool = [...(items || []), ...latestFull];
-      let synced = 0;
-      ogItems.forEach(og => {
-        const targetName = (og.name || '').trim().toLowerCase();
-        const match = pool.find(p => (p.name || '').trim().toLowerCase() === targetName);
-        if (match) { og.onHand = nonNeg(match.end, 0); synced++; }
-      });
+      const synced = syncOrderGuideFromCounts(true);
       saveOrderGuide(true);
       renderOrderGuide();
-      alert(`Synced On-Hand quantities for ${synced} item(s) for ${loc} from your current counts.`);
+      alert(`Synced On-Hand, AP Cost, Yield %, and IMPS codes for ${synced} item(s) for ${loc} by ID.`);
     }
 
     function saveOrderGuide(silent = false) {
@@ -1552,12 +2198,13 @@
 
     function exportOrderGuideCsv() {
       const filter = document.getElementById('ogVendorFilter').value || 'ALL';
-      let csv = 'Vendor,OrderFreqDays,Item,Unit,UnitCost,HistUsagePer1k,AutoPar,OnHand,OrderQty,EstCost\n';
+      let csv = 'Vendor,OrderFreqDays,Item,IMPSCodes,Unit,APUnitCost,YieldPct,EPUsagePer1k,EPPar,APPar,OnHandAP,APOrderQty,EstCost\n';
       ogItems
         .filter(i => filter === 'ALL' || i.vendor === filter)
         .forEach(i => {
-          const { par, orderQty, estCost } = calcOrderRow(i);
-          csv += `${csvCell(i.vendor)},${i.freqDays},${csvCell(i.name)},${csvCell(i.unit)},${i.cost},${i.histUsagePer1k},${par.toFixed(1)},${i.onHand},${orderQty},${estCost.toFixed(2)}\n`;
+          const { epPar, apPar, yPct, orderQty, estCost } = calcOrderRow(i);
+          const imps = Array.isArray(i.impsCodes) ? i.impsCodes.join(';') : '';
+          csv += `${csvCell(i.vendor)},${i.freqDays},${csvCell(i.name)},${csvCell(imps)},${csvCell(i.unit)},${i.cost},${yPct},${i.histUsagePer1k},${epPar.toFixed(1)},${apPar.toFixed(1)},${i.onHand},${orderQty},${estCost.toFixed(2)}\n`;
         });
       downloadCsv(`order-guide-${filter === 'ALL' ? 'all-vendors' : filter.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`, csv);
     }
